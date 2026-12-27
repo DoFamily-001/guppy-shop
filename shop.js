@@ -4,10 +4,12 @@ const $ = id => document.getElementById(id);
 const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
 const money = n => '$' + (Number.isInteger(n) ? n : n.toFixed(2));
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
-const from = f => Math.min(...f.options.map(o => o.price));
+const from = f => Math.min(...f.options.map(o => o.price ?? Infinity));   // Infinity means no price is set yet
+const cost = p => p == null || p === Infinity ? 'Ask for price' : money(p);
+const fromText = f => { const p = from(f); return p === Infinity ? 'Ask for price' : (f.options.length > 1 ? 'From ' : '') + money(p); };
 
 /* ---------- Words ---------- */
-document.title = SITE.title; $('title').textContent = SITE.title;
+document.title = `${SITE.name}: ${SITE.title}`; $('title').textContent = SITE.title;
 $('brand').textContent = SITE.name; $('intro').textContent = SITE.intro;
 $('notice').textContent = SITE.notice; $('notice').hidden = !SITE.notice;
 $('note').hidden = !SITE.sample; $('area').textContent = SITE.area ? `Based in ${SITE.area}` : '';
@@ -20,7 +22,7 @@ const contact = (text, subject, verb) => {
   if (SITE.phone) add(`${verb} ${SITE.phone}`, `sms:${SITE.phone.replace(/[^+0-9]/g, '')}?&body=${q}`);
   if (SITE.email) add(`Email ${SITE.email}`, `mailto:${SITE.email}?subject=${encodeURIComponent(subject)}&body=${q}`);
   if (SITE.messenger) {
-    add(verb === 'Text' ? 'Message on Facebook' : 'Copy order and open Messenger', SITE.sample ? 'https://www.facebook.com/' : `https://m.me/${encodeURIComponent(SITE.messenger)}`);
+        add(verb === 'Text' ? 'Message on Facebook' : 'Copy order and open Messenger', SITE.sample ? 'https://www.facebook.com/' : `https://m.me/${encodeURIComponent(SITE.messenger)}`);
     const a = out[out.length - 1]; a.target = '_blank'; a.rel = 'noopener';
     if (verb !== 'Text') a.onclick = () => { try { navigator.clipboard.writeText(text).catch(() => {}); } catch {} };   // Messenger can't be pre-filled, so buyers paste
   }
@@ -38,10 +40,11 @@ try { order = JSON.parse(localStorage.getItem('guppy-order')) || {}; } catch {}
 const key = (f, o) => f.name + '|' + o.label;
 const lines = () => FISH.flatMap(f => f.options.map(o => ({ f, o, k: key(f, o), n: order[key(f, o)] || 0 }))).filter(l => l.n > 0 && l.f.stock > 0);
 const used = f => lines().filter(l => l.f === f).reduce((s, l) => s + l.n, 0);
+const total = ls => ls.some(l => l.o.price == null) ? 'To be confirmed' : money(ls.reduce((s, l) => s + l.n * l.o.price, 0));
 const message = () => {
-  const ls = lines(), sum = ls.reduce((s, l) => s + l.n * l.o.price, 0), pc = $('postcode').value.trim();
-  return ['Hi, I\'d like to order:', ...ls.map(l => `${l.n} x ${l.f.name}, ${l.o.label.toLowerCase()} (${money(l.n * l.o.price)})`),
-    `Total: ${money(sum)}${how === 'post' ? ' plus postage' : ''}`, how === 'post' ? `Express Post${pc ? ' to ' + pc : ''}` : 'Pickup'].join('\n');
+  const ls = lines(), pc = $('postcode').value.trim();
+  return ['Hi, I\'d like to order:', ...ls.map(l => `${l.n} x ${l.f.name}, ${l.o.label.toLowerCase()} (${l.o.price == null ? 'price please' : money(l.n * l.o.price)})`),
+    ...(ls.some(l => l.o.price == null) ? [] : [`Total: ${total(ls)}${how === 'post' ? ' plus postage' : ''}`]), how === 'post' ? `Australia Post${pc ? ' to ' + pc : ''}` : 'Pickup'].join('\n');
 };
 const links = () => $('sendWays').replaceChildren(...contact(message(), 'Guppy order', 'Text order to').out);
 const paint = () => {
@@ -49,12 +52,12 @@ const paint = () => {
   const ls = lines(), count = ls.reduce((s, l) => s + l.n, 0);
   $('openOrder').textContent = `Your order (${count})`;
   $('empty').hidden = count > 0; $('rest').hidden = !count;
-  $('total').textContent = money(ls.reduce((s, l) => s + l.n * l.o.price, 0));
+  $('total').textContent = total(ls);
   $('lines').replaceChildren(...ls.map(l => {
     const d = el('div', 'ln'), q = el('div', 'qty');
     const step = (t, by, label, off) => { const b = el('button', '', t); b.type = 'button'; b.disabled = off; b.setAttribute('aria-label', `${label} ${l.f.name} ${l.o.label}`); b.onclick = () => { order[l.k] = l.n + by; paint(); }; return b; };
     q.append(step('−', -1, 'Remove one', false), el('span', '', l.n), step('+', 1, 'Add one', used(l.f) >= l.f.stock));
-    d.append(el('b', '', l.f.name), el('b', '', money(l.n * l.o.price)), el('small', '', `${l.o.label}, ${money(l.o.price)}`), el('span'), q);
+    d.append(el('b', '', l.f.name), el('b', '', l.o.price == null ? '' : money(l.n * l.o.price)), el('small', '', `${l.o.label}, ${cost(l.o.price).toLowerCase()}`), el('span'), q);
     return d;
   }));
   $('lp').hidden = !SITE.pickup; $('le').hidden = !SITE.post; $('hp').checked = how === 'pickup'; $('he').checked = how === 'post';
@@ -85,13 +88,13 @@ const cards = FISH.map((f, i) => {
   const flag = gone ? 'Sold out' : f.stock <= 2 ? `Only ${f.stock} left` : f.options.some(o => o.was) ? 'On sale' : '';
   if (flag) pic.append(el('span', 'flag', flag));
   const row = el('div', 'row'), price = el('span', 'price'); row.append(el('h3', '', f.name), price);
-  const showPrice = () => { price.replaceChildren(); if (card.pick.was) price.append(el('del', '', money(card.pick.was))); price.append(money(card.pick.price)); };
+  const showPrice = () => { price.replaceChildren(); if (card.pick.was) price.append(el('del', '', money(card.pick.was))); price.append(cost(card.pick.price)); };
   const opts = el('fieldset', 'opts'); opts.append(el('legend', '', `${f.name} options`));
   f.options.forEach((o, j) => {
     const l = el('label'), r = el('input'); r.type = 'radio'; r.name = 'opt' + i; r.checked = !j; r.disabled = gone;
     r.onchange = () => { card.pick = o; showPrice(); card.dirty = true; };
     const who = people(o), same = f.options.length === 1 && !o.male;
-    l.append(r, el('span', '', same || !who ? o.label : `${o.label} (${who})`), el('b', '', money(o.price))); opts.append(l);
+    l.append(r, el('span', '', same || !who ? o.label : `${o.label} (${who})`), el('b', '', o.price == null ? '' : money(o.price))); opts.append(l);
   });
   const btn = el('button', gone ? 'btn quiet' : 'btn'); btn.type = 'button';
   let said = 0;
@@ -131,9 +134,9 @@ const water = $('water'), tag = $('tag');
 let W = 0, H = 0, back = null, flakes = [], hover = null, pinned = null, pinTime = 0, tankSeen = true;
 const live = FISH.filter(f => f.stock > 0);
 const DEPTH = [1, .78, .92, .6, .7, .52, .84, .46];
-const shoal = live.length ? Array.from({ length: clamp(live.length + 3, 6, 11) }, (_, i) => {
-  const f = live[i % live.length], z = DEPTH[i % DEPTH.length] * (i >= live.length ? .62 : 1);
-  return { f, i, z, female: i >= live.length || f.options.every(o => !o.male), x: (i * .381 + .56) % 1, y: .14 + (i * .29) % .5, vx: i % 2 ? -20 : 20, vy: 0, face: i % 2 ? -1 : 1, ph: i * 2, wait: 0, tx: 0, ty: 0 };
+const shoal = live.length ? Array.from({ length: clamp(live.length + 3, 9, 11) }, (_, i) => {
+  const f = live[i % live.length], few = live.length < 4, z = DEPTH[i % DEPTH.length] * (!few && i >= live.length ? .62 : 1);
+  return { f, i, z, female: (few ? i % 3 === 1 : i >= live.length) || f.options.every(o => !o.male), x: (i * .381 + .56) % 1, y: .14 + (i * .29) % .5, vx: i % 2 ? -20 : 20, vy: 0, face: i % 2 ? -1 : 1, ph: i * 2, wait: 0, tx: 0, ty: 0 };
 }).sort((a, b) => a.z - b.z) : [];
 const motes = Array.from({ length: 46 }, (_, i) => ({ x: (i * .618) % 1, y: (i * .377) % 1, r: .5 + (i % 4) * .4 }));
 
@@ -180,7 +183,7 @@ const drawTank = t => {
   for (const k of flakes) { x.save(); x.translate(k.x, k.y); x.rotate(k.a); x.fillStyle = k.c; x.fillRect(-3.4, -2, 6.8, 4); x.restore(); }
   const s = pinned || hover; tag.hidden = !s;
   if (s) {
-    tag.textContent = `${s.f.name}, from ${money(from(s.f))}`; tag.href = '#' + cards[FISH.indexOf(s.f)].s.id;
+    tag.textContent = `${s.f.name}, ${fromText(s.f).replace(/^[AF]/, c => c.toLowerCase())}`; tag.href = '#' + cards[FISH.indexOf(s.f)].s.id;
     tag.style.transform = `translate(${clamp(s.x * W - tag.offsetWidth / 2, 8, W - tag.offsetWidth - 8)}px,${clamp(s.y * H - 34 * scale(s) - 48, 8, H - 60)}px)`;
   }
 };
@@ -199,27 +202,33 @@ const day = d => {
   const [y, m, n] = d.split('-').map(Number), then = new Date(y, m - 1, n), now = new Date(), gap = Math.round((new Date(now.getFullYear(), now.getMonth(), now.getDate()) - then) / 864e5);
   return gap === 0 ? 'Today' : gap === 1 ? 'Yesterday' : then.toLocaleDateString('en-AU', { weekday: 'long', day: 'numeric', month: 'long' });
 };
-const clips = SITE.facebookPage ? [] : [...VIDEOS].filter(v => SITE.sample || FB.test(v.link)).sort((a, b) => b.date.localeCompare(a.date)).slice(0, 6);
+const FILE = /\.(mp4|webm|mov|m4v)$/i;
+const clips = VIDEOS.filter(v => SITE.sample || FB.test(v.link || '') || FILE.test(v.file || '')).map((v, i) => [v, i]).sort(([a, i], [b, j]) => (b.date || '').localeCompare(a.date || '') || i - j).map(p => p[0]).slice(0, 6);
 clips.forEach((v, i) => {
   const n = FISH.findIndex(f => f.name.toLowerCase() === v.guppy.trim().toLowerCase()), f = FISH[n], d = el('article', 'vid'), box = el('div', 'clip');
   if (f) { const c = el('canvas'); c.setAttribute('aria-hidden', 'true'); box.append(c); const m = { f, canvas: c, i, ph: i * 2.3 + 1, seen: false, pick: f.options.some(o => o.male) ? { male: 1, female: 0 } : f.options[0] }; moving.push(m); eye.observe(c); }
-  const play = el('button', 'play'); play.type = 'button'; play.setAttribute('aria-label', `Play the ${v.guppy} video`);
+  const here = FILE.test(v.file || ''), play = el(here ? 'button' : 'a', 'play');
   play.innerHTML = '<svg viewBox="0 0 17 20" aria-hidden="true"><path d="M1 0l16 10L1 20z"/></svg>';
-  const say = el('span', '', 'Play video'); play.append(say);
-  play.onclick = () => {
-    if (!FB.test(v.link)) { say.textContent = 'Your Facebook video plays here'; return; }
-    const w = Math.round(box.clientWidth), fr = el('iframe');   // loads from Facebook only when someone presses play
-    fr.src = `https://www.facebook.com/plugins/video.php?href=${encodeURIComponent(v.link)}&show_text=false&autoplay=true&width=${w}&height=${Math.round(box.clientHeight)}`;
-    fr.title = `${v.guppy} video`; fr.allow = 'autoplay; clipboard-write; encrypted-media; picture-in-picture; web-share'; fr.allowFullscreen = true;
-    box.append(fr); play.remove();
-  };
-  box.append(play); d.append(box, el('h3', '', v.guppy), el('p', 'when', day(v.date)));
-  if (f) { const a = el('a', 'go', f.stock > 0 ? `From ${money(from(f))}, see options` : 'Sold out, ask for more'); a.href = '#' + cards[n].s.id; a.onclick = () => { goTo(a.getAttribute('href')); }; d.append(a); }
-  if (FB.test(v.link)) { const a = el('a', 'go', 'Watch on Facebook'); a.href = v.link; a.style.marginLeft = f ? '16px' : 0; d.append(a); }
+  play.append(el('span', '', here ? 'Play video' : 'Watch on Facebook'));
+  play.setAttribute('aria-label', `${here ? 'Play' : 'Watch on Facebook:'} the ${v.guppy} video`);
+  if (here) {
+    play.type = 'button';
+    play.onclick = () => {
+      const t = el('video'); t.src = 'videos/' + encodeURIComponent(v.file); t.controls = t.playsInline = t.loop = true; t.style.background = '#000';
+      t.onerror = () => { t.remove(); play.querySelector('span').textContent = 'This video could not be loaded'; box.append(play); };
+      play.remove(); box.append(t); t.play().catch(() => {});
+    };
+  } else { play.href = FB.test(v.link || '') ? v.link : 'https://www.facebook.com/'; play.target = '_blank'; play.rel = 'noopener'; }   // opens on Facebook, since clips with music can't play on other sites
+  box.append(play); d.append(box, el('h3', '', v.guppy));
+  if (v.date) d.append(el('p', 'when', day(v.date)));
+  if (f) { const a = el('a', 'go', f.stock > 0 ? 'See options and order' : 'Sold out, ask for more'); a.href = '#' + cards[n].s.id; a.onclick = () => { goTo(a.getAttribute('href')); }; d.append(a); }
   $('reel').append(d);
 });
-if (SITE.facebookPage) { const fr = el('iframe'); fr.id = 'pageFeed'; fr.title = 'Newest Facebook posts'; fr.loading = 'lazy'; $('reel').replaceWith(fr); fr.src = `https://www.facebook.com/plugins/page.php?href=${encodeURIComponent(SITE.facebookPage)}&tabs=timeline&width=${Math.min(500, Math.round(fr.clientWidth))}&height=640&small_header=true`; }
-$('videos').hidden = !SITE.facebookPage && !clips.length;
+$('reel').classList.toggle('solo', clips.length === 1);
+$('videos').hidden = !clips.length;
+$('allVideos').hidden = !SITE.facebook; if (SITE.facebook) $('allVideos').href = SITE.facebook;
+$('list').classList.toggle('solo', FISH.length === 1);
+document.querySelector('.tools').hidden = FISH.length < 4;
 
 /* ---------- One clock for everything ---------- */
 let run = !matchMedia('(prefers-reduced-motion:reduce)').matches, last = 0, clock = 0, tick = 0;

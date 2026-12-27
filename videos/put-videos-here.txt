@@ -1,0 +1,1 @@
+Put your video files (MP4, under 25 MB) in this folder.

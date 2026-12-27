@@ -19,6 +19,10 @@ const Guppy = (() => {
   const SPECKS = Array.from({ length: 95 }, () => [rnd() * 1.9 - .95, .22 + rnd() * .75, .8 + rnd() * 1.1]);
 
   function draw(ctx, f, ph, female = false) {
+    if (!f.short) return paint(ctx, f, ph, female);
+    ctx.save(); ctx.scale(.74, 1.14); paint(ctx, f, ph, female); ctx.restore();   // short-bodied guppies
+  }
+  function paint(ctx, f, ph, female) {
     const base = hex(f.body, '#e2382c'), tailC = hex(f.tail, '#c4161f'), m = hex(f.marks, '#3a0a14');
     const c = female ? mix(base, '#cfc39a', .5) : base, t = tailC;
     const bend = x => { const k = (50 - x) / 100; return Math.sin(ph - k * 2.4) * 5.5 * k * k; };
@@ -26,7 +30,7 @@ const Guppy = (() => {
     ctx.lineCap = ctx.lineJoin = 'round';
 
     // Tail: rays fan out from the base, and a wave travels along them
-    const L = female ? 40 : 98, spread = (female ? .5 : .8) * (.9 + .1 * Math.cos(ph * .5)), y0 = bend(-49);
+    const L = female ? (f.short ? 50 : 40) : f.short ? 74 : 98, spread = (female ? .5 : .8) * (.9 + .1 * Math.cos(ph * .5)), y0 = bend(-49);
     const at = (u, v) => {
       const a = u * spread, r = L * v * (1 + (female ? -.05 : .16) * u * u + (v > .95 ? Math.sin(u * 19 + ph * .3) * .012 : 0));
       const wave = (Math.sin(ph - 2.4 - v * 2.5 - Math.abs(u) * .5) * 15 + Math.sin(ph * .55 + u * 3.2 - v * 3) * 6) * v * v * (female ? .35 : 1);
@@ -100,6 +104,7 @@ const Guppy = (() => {
       ctx.fillStyle = g; ctx.fillRect(-60, -30, 70, 60);
       if (f.pattern === 'spots' && !female) { ctx.fillStyle = fade(m, .7); for (const [x, y, r] of [[2, -2, 3.4], [-14, 3, 2.8], [-30, -1, 2.6]]) { ctx.beginPath(); ctx.arc(x, y + bend(x), r, 0, 7); ctx.fill(); } }
     }
+    if (f.koi) { g = ctx.createLinearGradient(50, 0, 24, 0); g.addColorStop(0, fade(t, .95)); g.addColorStop(.45, fade(t, .8)); g.addColorStop(1, fade(t, 0)); ctx.fillStyle = g; ctx.fillRect(20, -30, 40, 60); }
     ctx.lineWidth = .5; ctx.strokeStyle = 'rgba(255,255,255,.17)';                         // scales
     for (let j = 0; j < 7; j++) for (let x = 22 - (j % 2) * 2.4; x > -48; x -= 4.8) { ctx.beginPath(); ctx.arc(x, bend(x) - 10 + j * 3.6, 2.5, 2, 4.3); ctx.stroke(); }
     ctx.globalCompositeOperation = 'lighter';                                              // shine along the side

@@ -3,11 +3,11 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Fancy guppies for sale</title>
+<title>DoFamily GuppyLab: fancy guppies for sale</title>
 <meta name="claude:search" content="A shop page for someone selling fancy guppies. A dark aquarium fills the first screen, with animated guppies whose long tails ripple; clicking the water feeds them and clicking a guppy shows its price. Shoppers pick a pair or trio, build an order and send it by text or email. Includes care tips and questions. A fish shop, breeder site or online store.">
-<!-- What Facebook shows when someone shares the site. Replace YOUR-ADDRESS once the site is online. -->
-<meta property="og:title" content="Fancy guppies for sale">
-<meta property="og:description" content="See today's guppies, check prices and send an order.">
+<!-- What Facebook shows when someone shares the site -->
+<meta property="og:title" content="DoFamily GuppyLab: fancy guppies for sale">
+<meta property="og:description" content="See the latest guppies and send an order. Pickup in Huntingdale, Melbourne.">
 <meta property="og:image" content="https://dofamily-guppies.pages.dev/share.jpg">
 <style>
 @font-face{font-family:Gloock;src:url(fonts/gloock.woff2) format("woff2");font-display:swap}
@@ -43,7 +43,7 @@ button,input,select{font:inherit;color:inherit}
 </style>
 <p id="notice"></p>
 <header class="bar"><div class="in">
-  <a class="brand" id="brand" href="#top">Guppy shop</a>
+  <a class="brand" id="brand" href="#top">DoFamily GuppyLab</a>
   <nav aria-label="Main"><a href="#videos">Videos</a><a href="#shop">Guppies</a><a href="#care">Care</a><a href="#questions">Questions</a><a href="#contact">Contact</a></nav>
   <button class="btn" id="openOrder" type="button">Your order (0)</button>
 </div></header>
@@ -81,7 +81,7 @@ button,input,select{font:inherit;color:inherit}
 #reel{display:flex;gap:18px;margin-top:30px;overflow-x:auto;scroll-snap-type:x proximity;padding:4px 4px 18px;margin-inline:-4px;scrollbar-color:var(--line) transparent}
 .vid{flex:0 0 min(290px,76vw);scroll-snap-align:start}
 .clip{position:relative;aspect-ratio:4/5;background:#03060f;border-radius:4px;overflow:hidden}
-.clip canvas,.clip iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
+.clip canvas,.clip video{position:absolute;inset:0;width:100%;height:100%;border:0}
 .play{position:absolute;inset:0;width:100%;border:0;background:linear-gradient(transparent 55%,rgba(3,6,15,.8));cursor:pointer;display:flex;align-items:end;gap:12px;padding:16px;font-weight:700;text-align:left}
 .play::before{content:"";flex:none;width:46px;height:46px;border-radius:50%;background:var(--hot)}
 .play svg{position:absolute;left:32px;bottom:29px;width:17px;height:20px;fill:#1d0702}
@@ -91,22 +91,26 @@ button,input,select{font:inherit;color:inherit}
 .vid h3{font-size:24px;margin-top:14px}
 .vid .go{display:inline-block;padding:8px 0;font-weight:650;text-underline-offset:4px}
 .vid .when{color:var(--soft);font-size:16px;margin-top:2px}
-#pageFeed{display:block;width:min(500px,100%);height:640px;border:0;margin-top:30px;background:#fff;border-radius:4px}
+.vh .btn{align-self:center}
+#reel.solo .vid{flex-basis:100%;display:grid;grid-template-columns:minmax(0,440px) minmax(0,1fr);column-gap:clamp(24px,5vw,72px);grid-template-rows:1fr auto auto 1fr}
+#reel.solo .clip{grid-row:1/5;aspect-ratio:1}
+#reel.solo h3{font-size:clamp(28px,3.6vw,44px);align-self:end;grid-column:2}#reel.solo .vid>:not(.clip){grid-column:2;justify-self:start}
+@media(max-width:700px){#reel.solo .vid{display:block}}
 </style>
 <section id="videos"><div class="in">
-  <div class="vh"><h2>Latest videos</h2><p>Clips from Facebook, newest first. Like one? Go straight to its price.</p></div>
+  <div class="vh"><h2>Latest videos</h2><a class="btn quiet" id="allVideos" target="_blank" rel="noopener">See all on Facebook</a></div>
   <div id="reel" tabindex="0" role="group" aria-label="Videos, newest first"></div>
 </div></section>
 
 <style>
 #shop{padding:clamp(48px,7vw,92px) 0 clamp(56px,8vw,110px)}
 .note{margin-top:20px;padding:11px 16px;border:1px dashed var(--soft);border-radius:6px;color:var(--soft);font-size:16px;max-width:max-content}
-.tools{display:flex;flex-wrap:wrap;gap:14px 24px;align-items:center;margin:28px 0 34px}
+.tools{display:flex;flex-wrap:wrap;gap:14px 24px;align-items:center;margin-top:28px}
 .tools input[type=search],.tools select,#postcode{min-height:48px;padding:0 14px;background:var(--tank);border:1px solid var(--line);border-radius:6px}
 .tools input[type=search]{flex:1 1 220px;max-width:380px}
 .tools label{display:flex;align-items:center;gap:10px;min-height:44px}
 input[type=checkbox],input[type=radio]{width:20px;height:20px;accent-color:var(--hot);margin:0;flex:none}
-#list{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,340px),1fr));gap:clamp(40px,5vw,64px) clamp(20px,2.6vw,32px)}
+#list{margin-top:34px;display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,340px),1fr));gap:clamp(40px,5vw,64px) clamp(20px,2.6vw,32px)}
 .one{display:flex;flex-direction:column}
 .pic{position:relative;aspect-ratio:5/4;border-radius:4px;overflow:hidden;background:#03060f}
 .pic canvas,.pic img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
@@ -121,6 +125,8 @@ input[type=checkbox],input[type=radio]{width:20px;height:20px;accent-color:var(-
 .opts legend{position:absolute;clip-path:inset(50%)}
 .opts label{display:flex;align-items:center;gap:11px;min-height:44px;cursor:pointer}
 .opts b{margin-left:auto;font-weight:650}
+#list.solo{grid-template-columns:minmax(0,1fr)}
+@media(min-width:761px){#list.solo .one{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);column-gap:clamp(28px,5vw,72px);grid-template-rows:1fr auto auto auto 1fr}#list.solo .one>*{grid-column:2}#list.solo .pic{grid-column:1;grid-row:1/6}#list.solo .row{align-self:end;flex-wrap:wrap}#list.solo h3{font-size:clamp(30px,3.4vw,44px)}#list.solo .opts{margin-top:0}#list.solo .one .btn{align-self:start}}
 .one.lit h3{color:var(--hot)}
 .none{padding:32px 0;font-size:19px}
 </style>
@@ -179,15 +185,15 @@ dialog::backdrop{background:rgba(2,5,16,.72)}
 </style>
 <dialog id="order" aria-labelledby="orderTitle"><div class="cart">
   <header><h2 id="orderTitle">Your order</h2><button class="btn quiet" id="close" type="button">Close</button></header>
-  <p id="empty">Nothing here yet. Add a pair or trio and it will show up here.</p>
+  <p id="empty">Nothing here yet. Add some guppies and they will show up here.</p>
   <div id="lines"></div>
   <div id="rest" hidden style="display:contents">
     <p class="sum"><span>Total</span><span id="total"></span></p>
     <fieldset class="how" id="how"><legend>How would you like to get them?</legend>
       <label id="lp"><input type="radio" name="how" value="pickup" id="hp"> Pickup</label>
-      <label id="le"><input type="radio" name="how" value="post" id="he"> Express Post, cost added later</label>
+      <label id="le"><input type="radio" name="how" value="post" id="he"> Australia Post, cost added later</label>
       <input id="postcode" inputmode="numeric" maxlength="4" placeholder="Postcode" aria-label="Postcode" hidden></fieldset>
-    <div class="send"><p>This opens a message with your order written out. You don't pay until it's confirmed.</p><div id="sendWays" style="display:grid;gap:10px"></div><button class="btn quiet" id="copy" type="button">Copy order</button></div>
+    <div class="send"><p>Your order is written out for you, ready to send. You don't pay until it's confirmed.</p><div id="sendWays" style="display:grid;gap:10px"></div><button class="btn quiet" id="copy" type="button">Copy order</button></div>
   </div>
 </div></dialog>
 

@@ -2,10 +2,6 @@
 
 The files live on GitHub. Cloudflare Pages puts them online for free. GitHub has its own hosting (GitHub Pages), but its rules don't allow sites that are mainly for selling things, so don't use that one.
 
-## Before it goes online
-
-Open `fish.js`. Put in your real guppies, prices, stock and contact details, then change `sample: true` to `sample: false`.
-
 ## Put it online (once)
 
 1. Sign up at github.com and create a new repository, such as `guppy-shop`.
@@ -23,19 +19,18 @@ Cloudflare sometimes moves its menus, so the buttons may be named slightly diffe
 3. When something sells out, set its `stock` to `0`.
 4. Press **Commit changes**. The site updates by itself in a few minutes.
 
-## Add your daily Facebook video
+## Add your daily video
 
-1. On Facebook, set the post to **Public**. Open the video and copy its full address, such as `https://www.facebook.com/yourname/videos/123456789`. Short share links may not play on the site.
-2. In `fish.js`, find `VIDEOS`. Copy the top line, paste it above, and change the date, guppy name and link.
-3. Press **Commit changes**.
+In `fish.js`, find `VIDEOS`, copy a line, paste it above, and change it. There are two ways:
 
-**To skip this step:** if you have a public Facebook *Page*, put its address in `facebookPage`. Your newest posts then show on the site by themselves. This does not work with a normal profile or a group.
+- **Link to Facebook (quickest):** put the video's address in `link`. Pressing play opens it on Facebook. The post must be Public.
+- **Play on the site (best for buyers):** open the `videos` folder on GitHub, choose **Add file > Upload files** and add the clip (MP4, under 25 MB). Write its exact name in `file`. Use the original clip without added music.
+
+Then press **Commit changes**.
 
 ## Put the site in your Facebook posts
 
-Every guppy has its own link: your web address, then `#`, then its name in small letters with dashes. Example: `https://YOUR-ADDRESS.pages.dev/#blue-moscow`. Put that in the post so buyers land on the right fish and price.
-
-To show a picture when the site is shared, open `index.html` once and replace `YOUR-ADDRESS` near the top with your real address.
+Every guppy has its own link: your web address, then `#`, then its name in small letters with dashes. Example: `https://dofamily-guppies.pages.dev/#platinum-dumbo-koi-big-ear-red-tail`. Put that in the post so buyers land on the right fish and price.
 
 ## Add photos
 
