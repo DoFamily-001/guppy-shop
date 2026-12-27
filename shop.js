@@ -31,6 +31,7 @@ const contact = (text, subject, verb) => {
 {
   const { out, add } = contact('Hi, I have a question about your guppies.', 'Guppies', 'Text');
   if (SITE.instagram) { const u = SITE.instagram.replace(/^@/, ''); add(`Instagram @${u}`, `https://instagram.com/${encodeURIComponent(u)}`); }
+  if (SITE.facebook) { add('See more on Facebook', SITE.facebook); const a = out[out.length - 1]; a.target = '_blank'; a.rel = 'noopener'; }
   $('ways').append(...out);
 }
 
@@ -203,7 +204,22 @@ const day = d => {
   return gap === 0 ? 'Today' : gap === 1 ? 'Yesterday' : then.toLocaleDateString('en-AU', { weekday: 'long', day: 'numeric', month: 'long' });
 };
 const FILE = /\.(mp4|webm|mov|m4v)$/i;
-const clips = VIDEOS.filter(v => SITE.sample || FB.test(v.link || '') || FILE.test(v.file || '')).map((v, i) => [v, i]).sort(([a, i], [b, j]) => (b.date || '').localeCompare(a.date || '') || i - j).map(p => p[0]).slice(0, 6);
+const clips = VIDEOS.filter(v => SITE.sample || FB.test(v.link || '') || FILE.test(v.file || '')).map((v, i) => [v, i]).sort(([a, i], [b, j]) => (b.date || '').localeCompare(a.date || '') || i - j).map(p => p[0]);
+
+// The newest video with a file plays at the top of the page
+const lead = clips.find(v => FILE.test(v.file || ''));
+if (lead) {
+  const v = el('video'), still = matchMedia('(prefers-reduced-motion:reduce)').matches;
+  v.muted = v.loop = v.playsInline = true; v.setAttribute('muted', ''); v.setAttribute('aria-label', `${lead.guppy} swimming in the tank`);
+  if (lead.cover) v.poster = 'photos/' + encodeURIComponent(lead.cover);
+  const say = () => { $('vpause').textContent = v.paused ? 'Play' : 'Pause'; };
+  v.onplay = v.onpause = say; $('vpause').onclick = () => { v.paused ? v.play().catch(() => {}) : v.pause(); };
+  v.onerror = () => { $('vpause').hidden = true; if (lead.cover) { const i = el('img'); i.src = v.poster; i.alt = lead.guppy; v.replaceWith(i); } else $('film').hidden = true; };
+  v.src = 'videos/' + encodeURIComponent(lead.file); $('film').prepend(v); $('film').hidden = false;
+  if (!still) v.play().catch(() => {}); say();
+  clips.splice(clips.indexOf(lead), 1);
+}
+clips.splice(6);
 clips.forEach((v, i) => {
   const n = FISH.findIndex(f => f.name.toLowerCase() === v.guppy.trim().toLowerCase()), f = FISH[n], d = el('article', 'vid'), box = el('div', 'clip');
   if (f) { const c = el('canvas'); c.setAttribute('aria-hidden', 'true'); box.append(c); const m = { f, canvas: c, i, ph: i * 2.3 + 1, seen: false, pick: f.options.some(o => o.male) ? { male: 1, female: 0 } : f.options[0] }; moving.push(m); eye.observe(c); }
@@ -225,7 +241,7 @@ clips.forEach((v, i) => {
   $('reel').append(d);
 });
 $('reel').classList.toggle('solo', clips.length === 1);
-$('videos').hidden = !clips.length;
+$('videos').hidden = $('navVideos').hidden = !clips.length;
 $('allVideos').hidden = !SITE.facebook; if (SITE.facebook) $('allVideos').href = SITE.facebook;
 $('list').classList.toggle('solo', FISH.length === 1);
 document.querySelector('.tools').hidden = FISH.length < 4;
@@ -250,8 +266,8 @@ const frame = now => {
   requestAnimationFrame(frame);
 };
 const watch = new ResizeObserver(() => { W = water.clientWidth; H = water.clientHeight; if (W && H) { makeBack(); drawTank(clock); } moving.forEach(c => c.dirty = true); });
-watch.observe($('top'));
-const tankEye = new IntersectionObserver(e => tankSeen = e[0].isIntersecting); tankEye.observe($('top'));
+watch.observe($('tank'));
+const tankEye = new IntersectionObserver(e => tankSeen = e[0].isIntersecting); tankEye.observe($('tank'));
 cards.forEach(c => c.start()); arrange(); paint(); setRun(run); requestAnimationFrame(frame);
 // A link such as yoursite/#blue-moscow in a Facebook post opens on that guppy
 const land = () => { const c = goTo(location.hash); if (c) c.s.scrollIntoView(); };

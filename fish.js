@@ -42,16 +42,17 @@ const SITE = {
   ]
 };
 
-// YOUR VIDEOS. For a new video, copy a whole { ... } line, paste it above, and change it.
+// YOUR VIDEOS. For a new video, copy the whole { ... }, part, paste it above, and change it.
 // guppy: the name exactly as written in the FISH list below
-// date:  year-month-day, such as "2026-12-28". Leave as "" to show no date.
-// link:  the Facebook address of the video. Pressing play opens it on Facebook.
-// file:  OR put the video itself in the "videos" folder and write its name, such as "koi.mp4".
-//        It then plays right here on the site. Use the original clip without added music.
-// The newest six are shown.
+// date:  year-month-day, such as "2026-12-28". Newest goes first. "" shows no date.
+// file:  put the video in the "videos" folder and write its name, such as "koi.mp4".
+//        The newest one plays at the top of the site. Older ones move to "Latest videos".
+//        Sound is off at the top. Don't use clips with other people's music.
+// cover: a picture from the "photos" folder to show while the video loads. "" is fine.
+// link:  OR leave file as "" and put a Facebook video address here. It opens on Facebook.
 
 const VIDEOS = [
-  { date: "", guppy: "Platinum Dumbo Koi Big Ear Red Tail", link: "https://www.facebook.com/reel/1474289714129465", file: "" }
+  { date: "", guppy: "Platinum Dumbo Koi Big Ear Red Tail", file: "koi.mp4", cover: "koi-cover.jpg", link: "" }
 ];
 
 // One { ... } block per type of guppy. Copy a block to add one, delete a block to remove one.
@@ -77,7 +78,7 @@ const FISH = [
       { label: "Pair", male: 1, female: 1, price: 80 }
     ],
     stock: 6,
-    photo: "",
+    photo: "koi.jpg",
     pattern: "plain", ears: true, short: true, koi: true,
     body: "#e9f0f6", tail: "#f0261c", marks: "#8d0d14"
   }

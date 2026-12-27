@@ -21,12 +21,13 @@ Cloudflare sometimes moves its menus, so the buttons may be named slightly diffe
 
 ## Add your daily video
 
-In `fish.js`, find `VIDEOS`, copy a line, paste it above, and change it. There are two ways:
+1. Open the `videos` folder, choose **Add file > Upload files** and add the clip (MP4, under 25 MB). Use the original clip without added music.
+2. In `fish.js`, find `VIDEOS`, copy the `{ ... },` part, paste it above, and change the date and `file` name.
+3. Press **Commit changes**. The newest video plays at the top of the site.
 
-- **Link to Facebook (quickest):** put the video's address in `link`. Pressing play opens it on Facebook. The post must be Public.
-- **Play on the site (best for buyers):** open the `videos` folder on GitHub, choose **Add file > Upload files** and add the clip (MP4, under 25 MB). Write its exact name in `file`. Use the original clip without added music.
+If a clip will not play on some phones, set the iPhone to **Settings > Camera > Formats > Most Compatible** before filming.
 
-Then press **Commit changes**.
+For a Facebook video instead, leave `file` as `""` and put the video's address in `link`. It opens on Facebook.
 
 ## Put the site in your Facebook posts
 
