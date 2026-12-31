@@ -59,7 +59,7 @@ You write and send the emails in Kit. It adds the unsubscribe link for you. Only
 2. In `fish.js`, find `POSTS`. Copy a block, paste it at the top of the list, and change the picture name, title, date and caption.
 3. Press **Commit changes**.
 
-The three posts at the top of the list show on the main page. **See more posts** opens `posts.html`, which shows all of them. You never need to edit `posts.html`, `story.html`, `products.html` or `shipping.html`. All their words come from `fish.js`.
+The three posts at the top of the list show on the main page. **See more posts** opens `posts.html`, which shows all of them. You never need to edit `posts.html`, `story.html`, `products.html`, `shipping.html` or `game.html`. All their words come from `fish.js`.
 
 ## Change where you ship
 

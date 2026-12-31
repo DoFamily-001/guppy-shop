@@ -14,7 +14,7 @@ const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls)
   const bar = el('header', 'bar'), inn = el('div', 'in'), brand = link('index.html#shop', ''), logo = el('img'), nav = el('nav'), back = link('index.html#shop', 'Back to shop');
   brand.className = 'brand'; logo.src = 'photos/logo.webp'; logo.alt = ''; brand.append(logo, el('span', '', SITE.name)); nav.setAttribute('aria-label', 'Main'); nav.append(...all.map(a => link(...a))); back.className = 'btn';
   inn.append(brand, nav, back); bar.append(inn); document.body.prepend(bar);
-  const foot = el('footer'), fin = el('nav', 'in'); fin.setAttribute('aria-label', 'More pages'); fin.append(...all.map(a => link(...a))); foot.append(fin); document.body.append(foot);
+  const foot = el('footer'), fin = el('nav', 'in'); fin.setAttribute('aria-label', 'More pages'); fin.append(...all.map(a => link(...a)), link('game.html', 'Kids\' game')); foot.append(fin); document.body.append(foot);
   document.title = `${document.querySelector('h1').textContent || document.title}: ${SITE.name}`;
 }
 

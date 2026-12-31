@@ -10,7 +10,7 @@ const cost = p => p == null || p === Infinity ? 'Ask for price' : money(p);
 const fromText = f => { const p = from(f); return p === Infinity ? 'Ask for price' : (f.options.length > 1 ? 'From ' : '') + money(p); };
 
 /* ---------- Words ---------- */
-document.title = `${SITE.name}: ${SITE.title}`; $('title').textContent = SITE.title;
+$('title').textContent = SITE.title;
 $('brand').textContent = SITE.name; $('intro').textContent = SITE.intro;
 $('notice').textContent = SITE.notice; $('notice').hidden = !SITE.notice;
 $('note').textContent = SITE.note || ''; $('note').hidden = !SITE.note; $('area').textContent = SITE.area ? `Based in ${SITE.area}` : '';
