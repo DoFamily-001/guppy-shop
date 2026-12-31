@@ -2,6 +2,7 @@
 {
 const $ = id => document.getElementById(id);
 const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
+const FILE = /\.(mp4|webm|mov|m4v)$/i;
 const money = n => '$' + (Number.isInteger(n) ? n : n.toFixed(2));
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const from = f => Math.min(...f.options.map(o => o.price ?? Infinity));   // Infinity means no price is set yet
@@ -12,9 +13,10 @@ const fromText = f => { const p = from(f); return p === Infinity ? 'Ask for pric
 document.title = `${SITE.name}: ${SITE.title}`; $('title').textContent = SITE.title;
 $('brand').textContent = SITE.name; $('intro').textContent = SITE.intro;
 $('notice').textContent = SITE.notice; $('notice').hidden = !SITE.notice;
-$('note').hidden = !SITE.sample; $('area').textContent = SITE.area ? `Based in ${SITE.area}` : '';
-for (const [k, v] of SITE.care) { const d = el('div'); d.append(el('h3', '', k), el('p', '', v)); $('tips').append(d); }
+$('note').textContent = SITE.note || ''; $('note').hidden = !SITE.note; $('area').textContent = SITE.area ? `Based in ${SITE.area}` : '';
 for (const [k, v] of SITE.questions) { const d = el('details'); d.append(el('summary', '', k), el('p', '', v)); $('faq').append(d); }
+if (!SITE.policy) $('navPolicy').hidden = $('postLink').hidden = $('toPolicy').hidden = true;
+$('postText').textContent = SITE.postNote || '';
 
 const contact = (text, subject, verb) => {
   const q = encodeURIComponent(text), out = [];
@@ -22,7 +24,7 @@ const contact = (text, subject, verb) => {
   if (SITE.phone) add(`${verb} ${SITE.phone}`, `sms:${SITE.phone.replace(/[^+0-9]/g, '')}?&body=${q}`);
   if (SITE.email) add(`Email ${SITE.email}`, `mailto:${SITE.email}?subject=${encodeURIComponent(subject)}&body=${q}`);
   if (SITE.messenger) {
-        add(verb === 'Text' ? 'Message on Facebook' : 'Copy order and open Messenger', SITE.sample ? 'https://www.facebook.com/' : `https://m.me/${encodeURIComponent(SITE.messenger)}`);
+        add(verb === 'Text' ? 'Message on Facebook' : 'Copy order and open Messenger', `https://m.me/${encodeURIComponent(SITE.messenger)}`);
     const a = out[out.length - 1]; a.target = '_blank'; a.rel = 'noopener';
     if (verb !== 'Text') a.onclick = () => { try { navigator.clipboard.writeText(text).catch(() => {}); } catch {} };   // Messenger can't be pre-filled, so buyers paste
   }
@@ -47,7 +49,12 @@ const message = () => {
   return ['Hi, I\'d like to order:', ...ls.map(l => `${l.n} x ${l.f.name}, ${l.o.label.toLowerCase()} (${l.o.price == null ? 'price please' : money(l.n * l.o.price)})`),
     ...(ls.some(l => l.o.price == null) ? [] : [`Total: ${total(ls)}${how === 'post' ? ' plus postage' : ''}`]), how === 'post' ? `Australia Post${pc ? ' to ' + pc : ''}` : 'Pickup'].join('\n');
 };
-const links = () => $('sendWays').replaceChildren(...contact(message(), 'Guppy order', 'Text order to').out);
+// Stops a posted order to somewhere on the noPost list in fish.js
+const links = () => {
+  const pc = $('postcode').value.trim(), no = how === 'post' && /^\d{4}$/.test(pc) && (SITE.noPost || []).find(([, a, b]) => +pc >= a && +pc <= b);
+  $('cantPost').textContent = no ? `Sorry, we don't ship to ${no[0]}.${SITE.pickup ? ' You can choose pickup instead.' : ''}` : ''; $('cantPost').hidden = !no; $('postNote').hidden = how !== 'post' || !!no; $('send').hidden = !!no;
+  $('sendWays').replaceChildren(...contact(message(), 'Guppy order', 'Text order to').out);
+};
 const paint = () => {
   try { localStorage.setItem('guppy-order', JSON.stringify(order)); } catch {}
   const ls = lines(), count = ls.reduce((s, l) => s + l.n, 0);
@@ -62,7 +69,7 @@ const paint = () => {
     return d;
   }));
   $('lp').hidden = !SITE.pickup; $('le').hidden = !SITE.post; $('hp').checked = how === 'pickup'; $('he').checked = how === 'post';
-  $('postcode').hidden = how !== 'post';
+  $('postcode').hidden = $('postNote').hidden = how !== 'post';
   links(); refresh.forEach(r => r());
 };
 const refresh = [];
@@ -80,17 +87,64 @@ $('copy').onclick = async () => {
 const moving = [];   // every small drawing that swims
 const slug = (f, i) => f.name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'guppy-' + (i + 1);
 const people = o => { const p = (n, w) => n ? `${n} ${w}${n > 1 ? 's' : ''}` : ''; return [p(o.male, 'male'), p(o.female, 'female')].filter(Boolean).join(', '); };
+// Point at a photo (or tap it on a phone) and the guppy's clip plays in its place. Nothing downloads until then.
+let peek = null;
+const stopPeek = () => { if (!peek) return; const { v, pic, timer } = peek; peek = null; clearTimeout(timer); pic.classList.remove('live'); setTimeout(() => { v.pause(); v.removeAttribute('src'); v.load(); v.remove(); }, 300); };
+const addPeek = (pic, f) => {
+  const b = el('button', 'peek'); b.type = 'button'; b.setAttribute('aria-label', `Play a video of ${f.name}`);
+  b.innerHTML = '<svg viewBox="0 0 17 20" aria-hidden="true"><path d="M1 0l16 10L1 20z"/></svg>'; pic.append(b);
+  const start = () => {
+    stopPeek(); const v = el('video'); v.muted = v.loop = v.playsInline = true; v.setAttribute('muted', ''); v.setAttribute('aria-hidden', 'true');
+    const me = peek = { v, pic }; v.onplaying = () => { if (peek === me) pic.classList.add('live'); };
+    v.onerror = () => { if (peek === me) { stopPeek(); b.remove(); } };
+    pic.insertBefore(v, b); me.timer = setTimeout(() => { v.src = 'videos/' + encodeURIComponent(f.video); v.play().catch(() => {}); }, 120);
+  };
+  let how = '';
+  pic.addEventListener('pointerenter', e => { how = e.pointerType; if (how === 'mouse' && !matchMedia('(prefers-reduced-motion:reduce)').matches) start(); });
+  pic.addEventListener('pointerleave', e => { if (e.pointerType === 'mouse') { how = ''; if (peek && peek.pic === pic) stopPeek(); } });
+  b.onclick = () => { if (peek && peek.pic === pic) { if (how !== 'mouse') stopPeek(); } else start(); };
+  new IntersectionObserver(e => { if (!e[0].isIntersecting && peek && peek.pic === pic) stopPeek(); }).observe(pic);
+};
+if (!PRODUCTS.length) $('navProducts').hidden = $('toProducts').hidden = true;
+
+/* ---------- What buyers get ---------- */
+$('perksTitle').textContent = BENEFITS_TITLE; $('perks').hidden = !BENEFITS.length;
+for (const b of BENEFITS) {
+  const row = el('div', 'perk'), words = el('div'), ways = el('div', 'ways'); words.append(el('h3', '', b.title), el('p', '', b.text));
+  for (const [k, v, go] of b.ways || []) {
+    const w = el('div'); w.append(el('h4', '', k), el('p', '', v));
+    if (go && SITE.messenger) { const a = el('a', 'btn quiet', go); a.href = 'https://m.me/' + SITE.messenger; a.target = '_blank'; a.rel = 'noopener'; w.append(a); }
+    ways.append(w);
+  }
+  row.append(words, ways); $('perkList').append(row);
+}
+
+/* ---------- DoFamily Story: the first paragraph. The rest is on story.html ---------- */
+$('storyTitle').textContent = STORY.title; $('storyText').append(...STORY.text.slice(0, 1).map(t => el('p', '', t)));
+if (STORY.signoff) $('storyText').append(el('p', 'sign', STORY.signoff));
+if (STORY.photo) { $('storyPhoto').src = 'photos/' + encodeURIComponent(STORY.photo); $('storyPhoto').alt = STORY.photoText || ''; $('storyPhoto').onerror = () => $('storyPhoto').remove(); } else $('storyPhoto').remove();
+$('story').hidden = $('navStory').hidden = !STORY.text.length;
+
+/* ---------- Care posts: the three newest. All of them are on posts.html ---------- */
+for (const p of POSTS.slice(0, 3)) {
+  const a = el('a', 'post'), img = el('img'), text = el('div');
+  a.href = 'posts.html#' + postId(p); img.src = 'photos/' + encodeURIComponent(p.photo); img.alt = ''; img.loading = 'lazy';
+  text.append(el('h3', '', p.title)); if (p.date) text.append(el('small', '', p.date)); a.append(img, text); $('posts').append(a);
+}
+$('care').hidden = !POSTS.length;
+const same = (a, b) => (a || '').trim().toLowerCase() === (b || '').trim().toLowerCase();
 const cards = FISH.map((f, i) => {
   const gone = !(f.stock > 0), s = el('article', gone ? 'one gone' : 'one'); s.id = slug(f, i);
   const card = { f, s, i, pick: f.options[0], seen: false, ph: i * 1.7 };
   const pic = el('div', 'pic');
   const useCanvas = () => { const c = card.canvas = el('canvas'); c.setAttribute('role', 'img'); c.setAttribute('aria-label', `Drawing of ${f.name} guppies`); pic.prepend(c); moving.push(card); eye.observe(c); };
   if (f.photo) { const img = el('img'); img.alt = `${f.name} guppy`; img.loading = 'lazy'; img.onerror = () => { img.remove(); useCanvas(); }; img.src = 'photos/' + encodeURIComponent(f.photo); pic.append(img); }
-  const flag = gone ? 'Sold out' : f.stock <= 2 ? `Only ${f.stock} left` : f.options.some(o => o.was) ? 'On sale' : '';
-  if (flag) pic.append(el('span', 'flag', flag));
+  const flag = f.soon ? 'Coming soon' : f.checkPhoto ? 'Check photo' : gone ? 'Sold out' : f.stock <= 2 ? `Only ${f.stock} left` : f.options.some(o => o.was) ? 'On sale' : '';
+  if (flag || f.name === WEEK.guppy) pic.append(el('span', 'flag', flag || 'Fish of the week'));
+  if (FILE.test(f.video || '')) addPeek(pic, f);
   const row = el('div', 'row'), price = el('span', 'price'); row.append(el('h3', '', f.name), price);
-  const showPrice = () => { price.replaceChildren(); if (card.pick.was) price.append(el('del', '', money(card.pick.was))); price.append(cost(card.pick.price)); };
-  const opts = el('fieldset', 'opts'); opts.append(el('legend', '', `${f.name} options`));
+  const showPrice = () => { price.replaceChildren(); if (card.pick.was) price.append(el('del', '', money(card.pick.was))); price.append(f.soon ? '' : cost(card.pick.price)); };
+  const opts = el('fieldset', f.options.length > 1 ? 'opts' : 'opts single'); opts.append(el('legend', '', `${f.name} options`));
   f.options.forEach((o, j) => {
     const l = el('label'), r = el('input'); r.type = 'radio'; r.name = 'opt' + i; r.checked = !j; r.disabled = gone;
     r.onchange = () => { card.pick = o; showPrice(); card.dirty = true; };
@@ -99,20 +153,27 @@ const cards = FISH.map((f, i) => {
   });
   const btn = el('button', gone ? 'btn quiet' : 'btn'); btn.type = 'button';
   let said = 0;
-  const label = () => { if (gone) { btn.textContent = 'Ask when more arrive'; return; } const full = used(f) >= f.stock; btn.disabled = full; btn.style.opacity = full ? .55 : ''; btn.textContent = full ? 'All of them are in your order' : said ? 'Added' : 'Add to order'; };
+  const label = () => { if (gone) { btn.textContent = f.soon ? 'Ask about this one' : 'Ask when more arrive'; return; } const full = used(f) >= f.stock; btn.disabled = full; btn.style.opacity = full ? .55 : ''; btn.textContent = full ? 'All of them are in your order' : said ? 'Added' : 'Add to order'; };
   btn.onclick = () => {
     if (gone) { location.hash = '#contact'; const { out } = contact(`Hi, please let me know when you have more ${f.name} guppies.`, `More ${f.name}`, 'Text'); $('ways').replaceChildren(...out); return; }
     const k = key(f, card.pick); order[k] = (order[k] || 0) + 1; clearTimeout(said); said = setTimeout(() => { said = 0; label(); }, 1400); paint();
   };
   refresh.push(label); showPrice();
-  s.append(pic, row, el('p', 'about', f.about), opts, btn);
+  opts.hidden = !!f.soon;
+  s.append(pic, row, el('p', 'about', [f.category, f.about].filter(Boolean).join('. ')), opts, btn);
   card.start = () => { if (!f.photo) useCanvas(); };
   return card;
 });
+let cat = '';
+const pickCat = name => { cat = name; [...$('cats').children].forEach(b => b.setAttribute('aria-pressed', String(b.dataset.c === name))); arrange(); };
+{
+  const used = (typeof CATEGORIES === 'undefined' ? [] : CATEGORIES).filter(c => FISH.some(f => same(f.category, c)));
+  if (used.length > 1) $('cats').append(...['', ...used].map(c => { const b = el('button', '', c || 'All'); b.type = 'button'; b.dataset.c = c; b.setAttribute('aria-pressed', String(!c)); b.onclick = () => pickCat(c); return b; }));
+}
 const arrange = () => {
   const q = $('find').value.trim().toLowerCase(), by = $('sort').value;
-  const on = cards.filter(c => (!q || (c.f.name + ' ' + c.f.about).toLowerCase().includes(q)) && (!$('instock').checked || c.f.stock > 0));
-  on.sort((a, b) => by === 'low' ? from(a.f) - from(b.f) : by === 'high' ? from(b.f) - from(a.f) : by === 'name' ? a.f.name.localeCompare(b.f.name) : a.i - b.i);
+  const on = cards.filter(c => (!cat || same(c.f.category, cat)) && (!q || (c.f.name + ' ' + (c.f.category || '') + ' ' + c.f.about).toLowerCase().includes(q)) && (!$('instock').checked || c.f.stock > 0));
+  on.sort((a, b) => by === 'low' ? (from(a.f) - from(b.f) || 0) : by === 'high' ? ((from(b.f) === Infinity ? -1 : from(b.f)) - (from(a.f) === Infinity ? -1 : from(a.f))) : by === 'name' ? a.f.name.localeCompare(b.f.name) : a.i - b.i);
   $('list').replaceChildren(...on.map(c => c.s)); $('none').hidden = on.length > 0;
 };
 $('find').oninput = $('sort').onchange = $('instock').onchange = arrange;
@@ -194,7 +255,24 @@ water.onpointermove = e => { if (e.pointerType === 'mouse') hover = hit(e)[2] ||
 water.onpointerleave = () => { hover = null; };
 water.onclick = e => { const [px, py, s] = hit(e); if (s) { pinned = s; pinTime = 5; if (!run) drawTank(clock); } else { pinned = null; if (!run) setRun(true); drop(px, py); } };
 $('feed').onclick = () => { if (!run) setRun(true); drop(W * (.3 + Math.random() * .4), H * .12, 10); };
-const goTo = hash => { const c = cards.find(c => '#' + c.s.id === hash); if (c && !c.s.isConnected) { $('find').value = ''; $('instock').checked = false; arrange(); } if (c) { cards.forEach(o => o.s.classList.toggle('lit', o === c)); } return c; };
+const goTo = hash => { const c = cards.find(c => '#' + c.s.id === hash); if (c && !c.s.isConnected) { $('find').value = ''; $('instock').checked = false; pickCat(''); } if (c) { cards.forEach(o => o.s.classList.toggle('lit', o === c)); } return c; };
+/* ---------- Fish of the week ---------- */
+{
+  const n = FISH.findIndex(f => f.name === WEEK.guppy), f = FISH[n];
+  $('week').hidden = !f;
+  if (f) {
+    const v = $('weekVideo'), clips = (WEEK.videos || []).filter(c => FILE.test(c[1]));
+    $('weekName').textContent = WEEK.petName ? `Meet ${WEEK.petName}` : f.name; $('weekKind').textContent = f.name; $('weekKind').hidden = !WEEK.petName; $('weekWhy').textContent = WEEK.why || '';
+    $('weekCare').append(...(WEEK.care || []).map(([k, t]) => { const li = el('li'); li.append(el('b', '', k), el('span', '', t)); return li; })); $('weekCareBox').hidden = !(WEEK.care || []).length;
+    if (f.photo) v.poster = 'photos/' + encodeURIComponent(f.photo);
+    const show = (i, play) => { v.src = 'videos/' + encodeURIComponent(clips[i][1]); [...$('weekClips').children].forEach((b, k) => b.setAttribute('aria-pressed', k === i)); if (play) v.play().catch(() => {}); };
+    clips.forEach(([k], i) => { const b = el('button', '', k); b.type = 'button'; b.onclick = () => show(i, true); $('weekClips').append(b); });
+    $('weekClips').hidden = clips.length < 2;
+    if (clips.length) show(0); else if (f.photo) { const i = el('img'); i.src = v.poster; i.alt = f.name; v.replaceWith(i); } else v.remove();
+    const p = f.options[0] && f.options[0].price, go = $('weekGo'); go.href = '#' + cards[n].s.id; go.textContent = !(f.stock > 0) ? 'Sold out, see this guppy' : p ? `Order from ${money(p)}` : 'See this guppy'; go.onclick = () => { goTo(go.getAttribute('href')); };
+    if (SITE.messenger && WEEK.petName) $('weekIdea').href = 'https://m.me/' + SITE.messenger; else $('weekIdea').remove();
+  }
+}
 tag.onclick = () => { goTo(tag.getAttribute('href')); };
 
 /* ---------- Facebook videos ---------- */
@@ -203,21 +281,41 @@ const day = d => {
   const [y, m, n] = d.split('-').map(Number), then = new Date(y, m - 1, n), now = new Date(), gap = Math.round((new Date(now.getFullYear(), now.getMonth(), now.getDate()) - then) / 864e5);
   return gap === 0 ? 'Today' : gap === 1 ? 'Yesterday' : then.toLocaleDateString('en-AU', { weekday: 'long', day: 'numeric', month: 'long' });
 };
-const FILE = /\.(mp4|webm|mov|m4v)$/i;
-const clips = VIDEOS.filter(v => SITE.sample || FB.test(v.link || '') || FILE.test(v.file || '')).map((v, i) => [v, i]).sort(([a, i], [b, j]) => (b.date || '').localeCompare(a.date || '') || i - j).map(p => p[0]);
+const clips = VIDEOS.filter(v => FB.test(v.link || '') || FILE.test(v.file || '')).map((v, i) => [v, i]).sort(([a, i], [b, j]) => (b.date || '').localeCompare(a.date || '') || i - j).map(p => p[0]);
 
-// The newest video with a file plays at the top of the page
-const lead = clips.find(v => FILE.test(v.file || ''));
-if (lead) {
-  const v = el('video'), still = matchMedia('(prefers-reduced-motion:reduce)').matches;
-  v.muted = v.loop = v.playsInline = true; v.setAttribute('muted', ''); v.setAttribute('aria-label', `${lead.guppy} swimming in the tank`);
-  if (lead.cover) v.poster = 'photos/' + encodeURIComponent(lead.cover);
-  const say = () => { $('vpause').textContent = v.paused ? 'Play' : 'Pause'; };
-  v.onplay = v.onpause = say; $('vpause').onclick = () => { v.paused ? v.play().catch(() => {}) : v.pause(); };
-  v.onerror = () => { $('vpause').hidden = true; if (lead.cover) { const i = el('img'); i.src = v.poster; i.alt = lead.guppy; v.replaceWith(i); } else $('film').hidden = true; };
-  v.src = 'videos/' + encodeURIComponent(lead.file); $('film').prepend(v); $('film').hidden = false;
-  if (!still) v.play().catch(() => {}); say();
-  clips.splice(clips.indexOf(lead), 1);
+// Top of the page: the TOP_VIDEOS take turns, in a shuffled order
+if (typeof TOP_VIDEOS !== 'undefined' && TOP_VIDEOS.length) {
+  const film = $('film'), SECONDS = typeof TOP_SECONDS === 'number' ? TOP_SECONDS : 4;
+  let on = null, next = null, bag = [], shown = 0, inView = true, playing = !matchMedia('(prefers-reduced-motion:reduce)').matches;
+  let all = TOP_VIDEOS.map((t, i) => {
+    const file = t.file || t, v = el('video'); v.style.objectPosition = `50% ${{ top: 0, bottom: 100 }[t.keep] ?? 50}%`; v.muted = v.loop = v.playsInline = true; v.setAttribute('muted', ''); v.preload = 'none'; v.src = 'videos/' + encodeURIComponent(file);
+    if (!i && TOP_COVER) v.poster = 'photos/' + encodeURIComponent(TOP_COVER);
+    v.onerror = () => {   // a wrong file name is skipped
+      all = all.filter(o => o !== v); bag = bag.filter(o => o !== v); v.remove(); if (next === v) next = null;
+      if (on === v) { on = null; if (all.length) swap(all[0]); else film.hidden = true; }
+    };
+    return v;
+  });
+  const draw = () => {   // deal every video once before any repeats, never the same one twice in a row
+    if (!bag.length) { bag = [...all]; for (let i = bag.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [bag[i], bag[j]] = [bag[j], bag[i]]; } if (bag[0] === on) bag.push(bag.shift()); }
+    return bag.shift();
+  };
+  const swap = v => {
+    const old = on; on = v; shown = 0; v.classList.add('on'); if (playing) v.play().catch(() => {});
+    if (old && old !== v) { old.classList.remove('on'); setTimeout(() => { if (on !== old) old.pause(); }, 750); }
+    next = null;
+  };
+  all.forEach(v => film.insertBefore(v, $('vpause'))); film.hidden = false;
+  bag = all.slice(1).sort(() => Math.random() - .5); swap(all[0]);
+  const say = () => { $('vpause').textContent = playing ? 'Pause' : 'Play'; };
+  $('vpause').onclick = () => { playing = !playing; playing ? on && on.play().catch(() => {}) : all.forEach(v => v.pause()); say(); }; say();
+  new IntersectionObserver(e => { inView = e[0].isIntersecting; if (playing && on) inView ? on.play().catch(() => {}) : on.pause(); }).observe(film);
+  setInterval(() => {
+    if (!playing || !inView || !on || document.hidden || all.length < 2 || document.documentElement.classList.contains('opening')) return;
+    shown += .1;
+    if (!next && shown > .8) { next = draw(); if (next) { next.preload = 'auto'; if (next.readyState < 2) next.load(); } }
+    if (shown >= SECONDS && next && next !== on && next.readyState >= 3) swap(next);   // waits if the next one is still loading
+  }, 100);
 }
 clips.splice(6);
 clips.forEach((v, i) => {
@@ -245,6 +343,60 @@ $('videos').hidden = $('navVideos').hidden = !clips.length;
 $('allVideos').hidden = !SITE.facebook; if (SITE.facebook) $('allVideos').href = SITE.facebook;
 $('list').classList.toggle('solo', FISH.length === 1);
 document.querySelector('.tools').hidden = FISH.length < 4;
+
+/* ---------- Treasure chest ---------- */
+{
+  const box = $('chest'), sea = $('school'), kinds = FISH.filter(f => !f.soon), calm = matchMedia('(prefers-reduced-motion:reduce)').matches;
+  let out = [], air = [], seen = false, was = 0, ticking = false, born = 0;
+  const mouth = () => { const b = box.getBoundingClientRect(), c = $('unlock').getBoundingClientRect(); return [c.left - b.left + c.width / 2, c.top - b.top + c.height * .5, c.width]; };
+  const clear = (u, w) => w > 800 && Math.abs(u - .5) > .27 ? .24 : .46;   // keep the fish off the words
+  const bubble = (x, y) => air.push({ x: x + (Math.random() - .5) * 150, y, r: 2 + Math.random() * 7, v: 50 + Math.random() * 90, a: Math.random() * 6 });
+  const draw = dt => {
+    const [x, w, h] = fit(sea); x.clearRect(0, 0, w, h); born += dt;
+    x.lineWidth = 1.5; x.strokeStyle = 'rgba(214,236,255,.6)'; x.fillStyle = 'rgba(214,236,255,.14)';
+    air = air.filter(b => b.y > -20);
+    for (const b of air) { b.y -= b.v * dt; b.a += dt * 3; x.beginPath(); x.arc(b.x + Math.sin(b.a) * 6, b.y, b.r, 0, 7); x.fill(); x.stroke(); }
+    const big = clamp(w / 1100, .5, 1.05);
+    for (const s of out) {
+      s.t += dt; if (s.t < 0) continue;
+      if (s.t > s.next) { s.next = s.t + 3 + Math.random() * 4; const u = Math.random(); s.tx = w * (.06 + u * .88); s.ty = h * (clear(u, w) + Math.random() * .2); }
+      const dx = s.tx - s.x, dy = s.ty - s.y, d = Math.hypot(dx, dy) || 1, top = s.t < 1.6 ? 430 * big : 60, e = 1 - Math.exp(-dt * (s.t < 1.6 ? 4 : 1.2));
+      s.vx += (dx / d * Math.min(top, d * 1.8) - s.vx) * e; s.vy += (dy / d * Math.min(top, d * 1.8) - s.vy) * e; s.x += s.vx * dt; s.y += s.vy * dt;
+      if (Math.abs(dx) > 30) s.face = clamp(s.face + (Math.sign(dx) - s.face) * Math.min(1, dt * 5), -1, 1);
+      s.ph += dt * (3 + Math.hypot(s.vx, s.vy) * .035);
+      const k = Math.min(1, .25 + s.t * .8) * big * s.z, f = Math.abs(s.face) < .16 ? .16 * (Math.sign(s.face) || 1) : s.face;
+      x.save(); x.translate(s.x, s.y); x.scale(f * k, k); x.rotate(clamp(s.vy / 240, -.8, .8)); Guppy.draw(x, s.f, s.ph, false); x.restore();
+    }
+  };
+  const tick = now => { const dt = Math.min(.05, (now - was) / 1000); was = now; if (!seen) { ticking = false; return; } if (!document.hidden) { if (!out.length && Math.random() < dt * 1.6) bubble(...mouth()); draw(dt); } requestAnimationFrame(tick); };
+  const wake = () => { if (!ticking && seen && !calm) { ticking = true; was = performance.now(); requestAnimationFrame(tick); } };
+  new IntersectionObserver(e => { seen = e[0].isIntersecting; wake(); }).observe(box);
+  // Boom: a soft golden glow swells from the chest and the shop pops out where it was. Anyone who has already scrolled on stays where they are.
+  const reveal = () => {
+    box.classList.add('gone');
+    const at = $('unlock').getBoundingClientRect(), loud = !calm && at.bottom > 0 && at.top < innerHeight;
+    if (loud) { const b = el('div'); b.id = 'boom'; b.style.left = at.left + at.width / 2 + 'px'; b.style.top = at.top + at.height * .4 + 'px'; document.body.append(b); setTimeout(() => b.remove(), 1000); }
+    setTimeout(() => {
+      const shop = $('shop'), top = shop.getBoundingClientRect().top, here = box.getBoundingClientRect(), watching = here.bottom > innerHeight * .4 && here.top < innerHeight * .6;
+      const focused = box.contains(document.activeElement);
+      box.hidden = true;
+      if (watching) { shop.scrollIntoView({ behavior: 'instant' }); if (loud) { [...shop.querySelectorAll('.one')].forEach((c, i) => c.style.setProperty('--i', Math.min(i, 8))); shop.classList.add('pop'); setTimeout(() => shop.classList.remove('pop'), 2000); } else shop.classList.add('arrive'); }
+      else scrollBy({ top: shop.getBoundingClientRect().top - top, behavior: 'instant' });
+      if (focused) { shop.tabIndex = -1; shop.style.outline = 'none'; shop.focus({ preventScroll: true }); }
+    }, loud ? 400 : 0);
+  };
+  $('unlock').onclick = () => {
+    if (!box.classList.contains('wait')) return;
+    box.classList.remove('wait'); box.classList.add('shake');
+    setTimeout(() => {
+      box.classList.remove('shake'); box.classList.add('open'); 
+      $('ask').textContent = 'Your guppies are out!'; $('hint').textContent = 'Which one is coming home with you?';
+      const [mx, my] = mouth(), w = box.clientWidth, h = box.clientHeight;
+      if (!calm) { out = kinds.map((f, i) => { const u = kinds.length > 1 ? i / (kinds.length - 1) : .5; return { f, x: mx + (Math.random() - .5) * 60, y: my + 30, vx: 0, vy: -260, face: u < .5 ? -1 : 1, t: -.2 - (i * 5 % kinds.length) * .1, next: 2.2, tx: w * (.07 + u * .86), ty: h * (clear(u, w) + (i % 3) * .1), ph: i, z: .75 + (i % 3) * .14 }; }); for (let i = 0; i < 26; i++) bubble(mx, my + Math.random() * 60); }
+      setTimeout(reveal, calm ? 900 : 2400);
+    }, calm ? 0 : 520);
+  };
+}
 
 /* ---------- One clock for everything ---------- */
 let run = !matchMedia('(prefers-reduced-motion:reduce)').matches, last = 0, clock = 0, tick = 0;

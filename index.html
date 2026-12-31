@@ -4,6 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>DoFamily GuppyLab: fancy guppies for sale</title>
+<link rel="icon" href="photos/icon.png">
+<link rel="preload" as="image" href="photos/logo.webp">
 <meta name="claude:search" content="A shop page for DoFamily GuppyLab, a guppy seller. A real tank video leads the page beside the shop title; below are the guppies with prices, an order list to send by Messenger, a cartoon tank where clicking the water feeds the fish, care tips and questions. A fish shop, breeder site or online store.">
 <!-- What Facebook shows when someone shares the site -->
 <meta property="og:title" content="DoFamily GuppyLab: fancy guppies for sale">
@@ -32,36 +34,57 @@ button,input,select{font:inherit;color:inherit}
 </head>
 <body>
 <style>
+#door{position:fixed;inset:0;z-index:50;display:none;cursor:pointer}
+.opening #door{display:block}
+.opening{overflow:hidden}
+#sheet{position:absolute;inset:0;background:radial-gradient(circle at 50% 46%,#1a2f63,var(--bg) 62%)}
+#big{position:absolute;left:50%;top:50%;width:min(68vw,58vh,460px);aspect-ratio:1;translate:-50% -50%;transform-origin:0 0}
+.opening #mark{visibility:hidden}
+</style>
+<div id="door" aria-hidden="true"><div id="sheet"></div><img id="big" src="photos/logo.webp" alt=""></div>
+<script>
+// Opening screen: once per visit. Skipped for links to a guppy, and for people who turn animations off.
+{
+  let seen = false;
+  try { seen = sessionStorage.getItem('opened') && !/claude/.test(location.hostname); } catch {}
+  if (!seen && location.hash.length < 2 && !matchMedia('(prefers-reduced-motion:reduce)').matches) document.documentElement.classList.add('opening');
+}
+</script>
+<style>
 #notice{background:var(--pale);color:#0a1430;text-align:center;font-weight:600;font-size:16px;padding:8px 18px}
 .bar{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--line)}
 .bar .in{display:flex;align-items:center;gap:8px 28px;min-height:68px}
-.brand{font:400 25px/1.1 Gloock,Georgia,serif;text-decoration:none;margin-right:auto}
+.brand{display:flex;align-items:center;gap:12px;font:400 25px/1.1 Gloock,Georgia,serif;text-decoration:none;margin-right:auto}
+#mark{flex:none;width:54px;height:54px;display:block}
+@media(max-width:480px){.bar .in{gap:12px}.brand{font-size:20px;gap:9px}#mark{width:46px;height:46px}#openOrder{padding:0 13px;font-size:15px}}
 .bar nav{display:flex;gap:26px}
 .bar nav a{text-decoration:none;padding:10px 0}.bar nav a:hover{text-decoration:underline;text-underline-offset:5px}
 .bar .btn{flex:none;min-height:44px}
-@media(max-width:760px){.bar nav{display:none}}
+.bar nav a{flex:none}
+@media(max-width:980px){.bar nav{display:none}}
 </style>
 <p id="notice"></p>
 <header class="bar"><div class="in">
-  <a class="brand" id="brand" href="#top">DoFamily GuppyLab</a>
-  <nav aria-label="Main"><a href="#videos" id="navVideos">Videos</a><a href="#shop">Guppies</a><a href="#care">Care</a><a href="#questions">Questions</a><a href="#contact">Contact</a></nav>
+  <a class="brand" href="#top"><img id="mark" src="photos/logo.webp" alt="" width="54" height="54"><span id="brand">DoFamily GuppyLab</span></a>
+  <nav aria-label="Main"><a href="#videos" id="navVideos">Videos</a><a href="#shop">Guppies</a><a href="#story" id="navStory">Story</a><a href="#care">Care</a><a href="products.html" id="navProducts">Products</a><a href="shipping.html" id="navPolicy">Shipping</a><a href="#contact">Contact</a></nav>
   <button class="btn" id="openOrder" type="button">Your order (0)</button>
 </div></header>
 
 <style>
-#top{position:relative;overflow:hidden;background:#07060f;min-height:clamp(520px,calc(100svh - 108px),780px);display:grid;align-items:center}
-#film{position:absolute;right:0;top:0;height:100%;aspect-ratio:740/716;max-width:64%}
-#film>*:first-child{width:100%;height:100%;object-fit:cover;display:block}
-#film::after{content:"";position:absolute;inset:0 auto 0 -1px;width:26%;background:linear-gradient(90deg,#07060f,transparent);pointer-events:none}
+#top{position:relative;overflow:hidden;background:#07060f;min-height:clamp(520px,calc(100svh - 108px),900px);display:grid;align-items:center}
+#film{position:absolute;right:0;top:0;height:100%;aspect-ratio:1.36;max-width:76%}
+#film video,#film img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:0;transition:opacity .7s}
+#film .on{opacity:1}
+#film::after{content:"";position:absolute;inset:0 auto 0 -1px;width:34%;background:linear-gradient(90deg,#07060f,rgba(7,6,15,.55) 45%,transparent);pointer-events:none}
 #vpause{position:absolute;right:18px;bottom:18px;z-index:1;min-height:44px;padding:0 16px;background:rgba(4,8,26,.7);box-shadow:none}
 .hello{position:relative;z-index:1}
 .hello h1{font-size:clamp(46px,6vw,82px);max-width:7.5ch;line-height:1}
 .hello p{font-size:19px;line-height:1.5;max-width:30ch;margin-top:22px}
 .acts{display:flex;flex-wrap:wrap;gap:10px;margin-top:26px}
-@media(max-width:860px){#top{display:block;min-height:0}#film{position:relative;height:auto;max-width:none;width:100%}#film::after{inset:auto 0 -1px;width:auto;height:22%;background:linear-gradient(transparent,#07060f)}#vpause{bottom:auto;top:14px;right:14px}.hello{padding:4px 0 40px}.hello h1{max-width:none}.hello p{max-width:44ch;margin-top:14px}.acts{margin-top:20px}}
+@media(max-width:860px){#top{display:block;min-height:0}#film{position:relative;height:auto;max-width:none;width:100%;aspect-ratio:1}#film::after{inset:auto 0 -1px;width:auto;height:22%;background:linear-gradient(transparent,#07060f)}#vpause{bottom:auto;top:14px;right:14px}.hello{padding:4px 0 40px}.hello h1{max-width:none}.hello p{max-width:44ch;margin-top:14px}.acts{margin-top:20px}}
 </style>
 <section id="top">
-  <div id="film" hidden><button class="btn quiet" id="vpause" type="button">Pause</button></div>
+  <div id="film" role="group" aria-label="Videos of the guppies in their tanks" hidden><button class="btn quiet" id="vpause" type="button">Pause</button></div>
   <div class="hello"><div class="in"><h1 id="title">Fancy guppies for sale</h1><p id="intro"></p><div class="acts"><a class="btn" href="#shop">See the price</a><a class="btn quiet" href="#contact">Message me</a></div></div></div>
 </section>
 
@@ -94,8 +117,66 @@ button,input,select{font:inherit;color:inherit}
 </div></section>
 
 <style>
+#chest{position:relative;height:clamp(600px,92svh,820px);overflow:hidden;text-align:center;background:linear-gradient(#050a1c,#0c2b5e 46%,#0a3f72 78%,#0a3f72)}
+#chest .sand{position:absolute;left:-5%;right:-5%;bottom:-70px;height:180px;border-radius:50% 50% 0 0/60% 60% 0 0;background:linear-gradient(#d8bd84,#a98a55)}
+#chest .in{position:relative;z-index:5;padding-top:clamp(40px,7vh,72px);pointer-events:none}
+#chest h2{font-size:clamp(38px,6vw,72px);max-width:14ch;margin-inline:auto;text-wrap:balance}
+#chest.open h2{max-width:none}
+#chest p{font-size:19px;margin-top:14px}
+#chest{transition:opacity .4s ease}#chest.gone{opacity:0;pointer-events:none}
+#shop.arrive{animation:arrive .5s ease both}
+@keyframes arrive{from{opacity:0}}
+#boom{position:fixed;z-index:8;width:110vmin;height:110vmin;margin:-55vmin 0 0 -55vmin;border-radius:50%;pointer-events:none;background:radial-gradient(closest-side,rgba(255,236,178,.75),rgba(255,206,96,.32) 45%,rgba(255,200,74,0));animation:boom .8s ease-out both}
+@keyframes boom{0%{transform:scale(.35);opacity:0}30%{opacity:1}100%{transform:scale(1.15);opacity:0}}
+#shop.pop h1,#shop.pop h2,#shop.pop #note,#shop.pop #cats,#shop.pop .tools,#shop.pop .one{animation:pop .5s both}
+#shop.pop .one{animation-delay:calc(.08s + var(--i,0)*.05s)}
+@keyframes pop{0%{opacity:0;transform:scale(.92);animation-timing-function:ease-out}65%{opacity:1;transform:scale(1.012);animation-timing-function:ease-in-out}100%{transform:none}}
+.cbox{position:absolute;left:50%;bottom:42px;width:clamp(270px,34vw,400px);aspect-ratio:400/310;margin-left:calc(clamp(270px,34vw,400px)/-2);transform-origin:50% 95%}
+.cbox svg{display:block;width:100%;height:100%;overflow:visible}
+#school{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+#unlock{border:0;padding:0;background:none;cursor:pointer;z-index:4}
+#unlock:focus-visible{outline-offset:8px;border-radius:12px}
+.glow{opacity:0;transition:opacity .5s .25s}
+.lid{transform-box:view-box;transform-origin:200px 142px;transition:transform .28s ease-in}
+.inlid{transform-box:view-box;transform-origin:200px 128px;transform:scaleY(0);transition:transform .34s .26s cubic-bezier(.2,1.5,.5,1)}
+.open .lid{transform:scaleY(0)}.open .inlid{transform:none}.open .glow{opacity:1}
+.wait .cbox{animation:nudge 4.5s 1.5s infinite}
+.shake .cbox{animation:rattle .55s}
+@keyframes nudge{0%,86%,100%{transform:none}89%{transform:rotate(-2.4deg)}92%{transform:rotate(2.4deg)}95%{transform:rotate(-1.4deg)}}
+@keyframes rattle{0%,100%{transform:none}15%{transform:rotate(-4deg)}35%{transform:rotate(4deg)}55%{transform:rotate(-4deg) translateY(-6px)}75%{transform:rotate(3deg)}}
+</style>
+<section id="chest" class="wait">
+  <div class="sand"></div>
+  <div class="cbox"><svg viewBox="0 0 400 310" aria-hidden="true">
+    <defs><radialGradient id="gl"><stop offset="0" stop-color="#ffe9a3" stop-opacity=".95"/><stop offset=".45" stop-color="#ffc84a" stop-opacity=".4"/><stop offset="1" stop-color="#ffc84a" stop-opacity="0"/></radialGradient>
+    <linearGradient id="wd" x2="0" y2="1"><stop stop-color="#9a5527"/><stop offset="1" stop-color="#6b3515"/></linearGradient><linearGradient id="gd" x2="0" y2="1"><stop stop-color="#ffdc7a"/><stop offset="1" stop-color="#d18f1c"/></linearGradient></defs>
+    <g class="inlid"><path fill="#6b3515" d="M34 132V92C34 40 80 14 200 14s166 26 166 78v40Z"/><path fill="#3a1b0b" d="M52 132V96c0-40 42-62 148-62s148 22 148 62v36Z"/><path fill="none" stroke="url(#gd)" stroke-width="11" d="M34 132V92C34 40 80 14 200 14s166 26 166 78v40"/></g>
+    <circle class="glow" cx="200" cy="120" r="215" fill="url(#gl)"/>
+    <path class="glow" fill="#ffd56b" d="M42 126h316l6 30H36Z"/>
+  </svg></div>
+  <canvas id="school"></canvas>
+  <div class="cbox" style="z-index:3;pointer-events:none"><svg viewBox="0 0 400 310" aria-hidden="true">
+    <ellipse cx="200" cy="292" rx="186" ry="16" fill="#5d4722" opacity=".45"/>
+    <path fill="url(#wd)" d="M34 142h332l-10 146q-1 10-12 10H56q-11 0-12-10Z"/>
+    <path fill="none" stroke="#4c2410" stroke-width="4" d="M37 188h326M41 240h318"/>
+    <path fill="url(#gd)" d="M34 142h332l-1 17H35ZM88 142h30v156H88ZM282 142h30v156h-30Z"/>
+    <path fill="none" stroke="url(#gd)" stroke-width="10" d="M36 146l10 142q1 7 10 7h288q9 0 10-7l10-142"/>
+    <g fill="#8a5a0c"><circle cx="103" cy="172" r="5"/><circle cx="103" cy="280" r="5"/><circle cx="297" cy="172" r="5"/><circle cx="297" cy="280" r="5"/></g>
+    <g class="lid"><path fill="url(#wd)" d="M28 142v-26C28 62 74 40 200 40s172 22 172 76v26Z"/><path fill="none" stroke="#4c2410" stroke-width="4" d="M44 84q40-24 156-24t156 24M30 112q40-22 170-22t170 22"/><path fill="url(#gd)" d="M88 142V53q14-5 30-8v97ZM282 142V45q16 3 30 8v89ZM26 128h348v18H26Z"/></g>
+    <path fill="url(#gd)" stroke="#8a5a0c" stroke-width="3" d="M170 132h60v38q0 28-30 34-30-6-30-34Z"/><circle cx="200" cy="160" r="9" fill="#3a1b0b"/><path fill="#3a1b0b" d="M196 162h8l4 22h-16Z"/>
+  </svg></div>
+  <button class="cbox" id="unlock" type="button" aria-label="Open the treasure chest"></button>
+  <div class="in"><h2 id="ask">Are you ready for your guppy?</h2><p id="hint">Press the chest to unlock your guppy journey.</p></div>
+</section>
+
+<style>
 #shop{padding:clamp(48px,7vw,92px) 0 clamp(56px,8vw,110px)}
 .note{margin-top:20px;padding:11px 16px;border:1px dashed var(--soft);border-radius:6px;color:var(--soft);font-size:16px;max-width:max-content}
+#cats{display:flex;flex-wrap:wrap;gap:10px;margin-top:28px}#cats:empty{display:none}
+#cats button{min-height:46px;padding:0 18px;border:1.5px solid var(--line);border-radius:6px;background:none;font-weight:650;cursor:pointer}
+#cats button:hover{border-color:var(--soft)}
+#cats [aria-pressed=true]{background:var(--pale);border-color:var(--pale);color:#0a1430}
+@media(max-width:600px){#cats{gap:8px}#cats button{padding:0 14px;font-size:16px}}
 .tools{display:flex;flex-wrap:wrap;gap:14px 24px;align-items:center;margin-top:28px}
 .tools input[type=search],.tools select,#postcode{min-height:48px;padding:0 14px;background:var(--tank);border:1px solid var(--line);border-radius:6px}
 .tools input[type=search]{flex:1 1 220px;max-width:380px}
@@ -105,7 +186,13 @@ input[type=checkbox],input[type=radio]{width:20px;height:20px;accent-color:var(-
 .one{display:flex;flex-direction:column}
 .pic{position:relative;aspect-ratio:5/4;border-radius:4px;overflow:hidden;background:#03060f}
 .pic canvas,.pic img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
-.flag{position:absolute;left:12px;top:12px;padding:4px 11px;border-radius:4px;background:var(--pale);color:#0a1430;font-weight:700;font-size:15px}
+.pic video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:0;transition:opacity .28s}
+.live video{opacity:1}
+.peek{position:absolute;inset:0;width:100%;border:0;background:none;cursor:pointer}
+.peek:focus-visible{outline-offset:-4px}
+.peek svg{position:absolute;right:12px;bottom:12px;width:44px;height:44px;padding:13px 11px 13px 14px;border-radius:50%;background:rgba(4,8,26,.72);fill:#fff;transition:opacity .2s}
+.live .peek svg{opacity:0}
+.flag{z-index:1;pointer-events:none;position:absolute;left:12px;top:12px;padding:4px 11px;border-radius:4px;background:var(--pale);color:#0a1430;font-weight:700;font-size:15px}
 .gone .pic>:first-child{filter:grayscale(.85) brightness(.6)}
 .row{display:flex;justify-content:space-between;align-items:baseline;gap:16px;margin-top:18px}
 .one h3{font-size:28px}
@@ -119,11 +206,27 @@ input[type=checkbox],input[type=radio]{width:20px;height:20px;accent-color:var(-
 #list.solo{grid-template-columns:minmax(0,1fr)}
 @media(min-width:761px){#list.solo .one{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);column-gap:clamp(28px,5vw,72px);grid-template-rows:1fr auto auto auto 1fr}#list.solo .one>*{grid-column:2}#list.solo .pic{grid-column:1;grid-row:1/6}#list.solo .row{align-self:end;flex-wrap:wrap}#list.solo h3{font-size:clamp(30px,3.4vw,44px)}#list.solo .opts{margin-top:0}#list.solo .one .btn{align-self:start}}
 .one.lit h3{color:var(--hot)}
+@media(max-width:640px){
+#list:not(.solo){grid-template-columns:repeat(2,minmax(0,1fr));gap:34px 14px}
+#list:not(.solo) .pic{aspect-ratio:1}
+#list:not(.solo) .row{display:block;margin-top:10px}
+#list:not(.solo) h3{font:700 17px/1.3 Figtree,system-ui,sans-serif}
+#list:not(.solo) .price{display:block;font-size:18px;margin-top:2px}
+#list:not(.solo) .about{font-size:15px;line-height:1.45;margin:4px 0 8px;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;overflow:hidden}
+#list:not(.solo) .opts{margin-bottom:10px}
+#list:not(.solo) .opts label{font-size:15px;line-height:1.35}
+#list:not(.solo) .opts.single input,#list:not(.solo) .opts.single b{display:none}
+#list:not(.solo) .opts.single label{min-height:0;cursor:default}
+#list:not(.solo) .one>.btn{padding:0 8px;font-size:15px;line-height:1.2}
+#list:not(.solo) .flag{font-size:14px;padding:3px 9px;left:8px;top:8px}
+#list:not(.solo) .peek svg{right:8px;bottom:8px;width:36px;height:36px;padding:10px 8px 10px 11px}
+}
 .none{padding:32px 0;font-size:19px}
 </style>
 <main id="shop"><div class="in">
   <h2>Choose your guppies</h2>
-  <p class="note" id="note" hidden>These guppies, videos, prices and contact details are samples. Change them in fish.js.</p>
+  <p class="note" id="note" hidden></p>
+  <div id="cats" role="group" aria-label="Guppy categories"></div>
   <div class="tools">
     <input type="search" id="find" placeholder="Search guppies" aria-label="Search guppies">
     <select id="sort" aria-label="Sort guppies"><option value="">Featured</option><option value="low">Price, low to high</option><option value="high">Price, high to low</option><option value="name">Name, A to Z</option></select>
@@ -132,7 +235,80 @@ input[type=checkbox],input[type=radio]{width:20px;height:20px;accent-color:var(-
   <div id="list"></div>
   <p class="none" id="none" hidden>No guppies match that. Clear the search or untick "In stock only".</p>
 </div></main>
+<section id="week" hidden><div class="in">
+  <div class="show"><video id="weekVideo" controls muted loop playsinline preload="none"></video><div id="weekClips" role="group" aria-label="Choose a video"></div></div>
+  <div><h2>Fish of the week</h2><h3 id="weekName"></h3><p id="weekKind"></p><p id="weekWhy"></p>
+    <div id="weekCareBox"><h4>How to look after this one</h4><ul id="weekCare"></ul></div>
+    <div class="go2"><a class="btn" id="weekGo"></a><a id="weekIdea" target="_blank" rel="noopener">Got a better name? Tell us</a></div></div>
+</div></section>
+<section id="perks"><div class="in"><h2 id="perksTitle"></h2><div id="perkList"></div></div></section>
 
+
+<style>
+#week{background:var(--pale);color:#0a1430;padding:clamp(52px,7vw,92px) 0}
+#week .in{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:32px clamp(32px,5vw,72px);align-items:center}
+#week video,#week img{display:block;width:100%;aspect-ratio:5/4;object-fit:cover;border-radius:10px;background:#050a1c}
+#weekClips{display:flex;flex-wrap:wrap;gap:10px;margin-top:14px}#weekClips[hidden]{display:none}
+#weekClips button{min-height:44px;padding:0 16px;border:1.5px solid #0a1430;border-radius:6px;background:none;color:#0a1430;font:inherit;font-weight:650;cursor:pointer}
+#weekClips [aria-pressed=true]{background:#0a1430;color:#fff}
+#week h3{font-size:clamp(26px,3vw,36px);margin-top:14px}
+#weekKind{font-weight:650;margin-top:4px}
+#weekWhy{margin-top:10px;font-size:18px}
+#weekCareBox h4{margin:26px 0 0;font-size:20px}
+#weekCare{list-style:none;margin:12px 0 0;padding:0;display:grid;gap:12px}
+#weekCare li{padding-left:16px;border-left:3px solid var(--hot)}
+#weekCare b{display:block}
+.go2{display:flex;flex-wrap:wrap;align-items:center;gap:14px 22px;margin-top:28px}
+#weekIdea{color:#0a1430;font-weight:650}
+#week :focus-visible{outline-color:#0a1430}
+@media(max-width:860px){#week .in{grid-template-columns:minmax(0,1fr)}}
+#perks{background:var(--tank);padding:clamp(52px,7vw,92px) 0}
+.perk{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2fr);gap:28px clamp(32px,5vw,72px);margin-top:36px}
+.perk h3{font-size:clamp(28px,3.2vw,38px)}
+.perk h3+p{margin-top:12px;color:var(--soft)}
+.ways{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px}
+.ways>div{display:flex;flex-direction:column;align-items:flex-start;background:var(--bg);border-radius:10px;padding:24px}
+.ways h4{margin:0;font-size:21px;line-height:1.3}
+.ways p{margin:8px 0 20px;color:var(--soft)}
+.ways .btn{margin-top:auto}
+@media(max-width:900px){.perk{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:600px){.ways{grid-template-columns:minmax(0,1fr);gap:14px}}
+#story{padding:clamp(56px,8vw,104px) 0}
+#story .in{display:flex;align-items:center;gap:32px clamp(32px,6vw,88px)}
+#storyPhoto{flex:1 1 0;width:0;aspect-ratio:4/3;object-fit:cover;border-radius:10px}
+#story .words{flex:1 1 0}
+#storyText{display:grid;gap:16px;margin-top:22px;font-size:18px;max-width:58ch}
+#storyText .sign{font-family:Gloock,Georgia,serif;font-size:25px;line-height:1.3;margin-top:6px}
+@media(max-width:760px){#story .in{display:grid}#storyPhoto{width:100%}}
+#story .btn{margin-top:26px}
+.links{display:flex;flex-wrap:wrap;gap:12px;margin-top:26px}
+#more{display:flex;flex-wrap:wrap;gap:6px 24px}#more a{padding:8px 0;font-weight:650}
+#faq+.links{grid-column:2}@media(max-width:760px){#faq+.links{grid-column:1}}
+#care{background:var(--tank);padding:clamp(48px,7vw,88px) 0}
+#posts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:24px;margin-top:28px;max-width:960px}
+.post{display:block;color:inherit;text-decoration:none;background:var(--bg);border:1px solid var(--line);border-radius:10px;overflow:hidden}
+.post:hover{border-color:var(--soft)}
+.post img{display:block;width:100%;aspect-ratio:16/10;object-fit:cover}
+.post div{padding:13px 15px 15px}
+.post h3{font:700 18px/1.35 Figtree,system-ui,sans-serif}
+.post small{display:block;margin-top:3px;font-size:15px;color:var(--soft)}
+@media(max-width:640px){#posts{grid-template-columns:minmax(0,1fr);gap:12px}.post{display:grid;grid-template-columns:112px minmax(0,1fr);align-items:center}.post img{height:100%;min-height:92px;aspect-ratio:auto}}
+#questions{padding:clamp(48px,7vw,88px) 0}
+#questions .in{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.6fr);gap:28px clamp(32px,6vw,88px)}
+details{border-top:1px solid var(--line)}details:last-child{border-bottom:1px solid var(--line)}
+summary{padding:18px 0;font-size:20px;font-weight:650;cursor:pointer;line-height:1.35}
+details p{padding:0 0 22px;max-width:62ch;color:var(--soft)}
+@media(max-width:760px){#questions .in{grid-template-columns:minmax(0,1fr)}}
+footer{background:var(--pale);color:#0a1430;padding:clamp(48px,7vw,88px) 0 40px}
+footer .in{display:grid;gap:26px}
+footer .big{font-size:20px;max-width:46ch}
+#ways{display:flex;flex-wrap:wrap;gap:12px}
+#ways .btn{background:#0a1430;color:#fff}#ways .btn:hover{background:#22356e}
+footer :focus-visible{outline-color:#0a1430}
+</style>
+<section id="story"><div class="in"><img id="storyPhoto" alt="" loading="lazy"><div class="words"><h2 id="storyTitle"></h2><div id="storyText"></div><a class="btn quiet" href="story.html">Read our story</a></div></div></section>
+<section id="care"><div class="in"><h2>Looking after them</h2><div id="posts"></div><div class="links"><a class="btn" id="allPosts" href="posts.html">See more posts</a><a class="btn quiet" id="toProducts" href="products.html">What you'll need</a></div><div id="news" hidden></div></div></section>
+<section id="questions"><div class="in"><h2>Questions</h2><div id="faq"></div><p class="links" id="toPolicy"><a class="btn quiet" href="shipping.html">Read the shipping policy</a></p></div></section>
 <style>
 #tank{position:relative;height:clamp(420px,66svh,620px);overflow:hidden;background:#04081a}
 #water{position:absolute;inset:0;width:100%;height:100%;cursor:pointer;touch-action:manipulation}
@@ -148,27 +324,7 @@ input[type=checkbox],input[type=radio]{width:20px;height:20px;accent-color:var(-
   <a id="tag" href="#shop" hidden></a>
   <div class="play-bar"><div class="in"><h2>Hungry? Tap the water.</h2><button class="btn quiet" id="feed" type="button">Feed them</button></div></div>
 </section>
-
-<style>
-#care{background:var(--tank);padding:clamp(48px,7vw,88px) 0}
-#tips{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:28px clamp(28px,5vw,72px);margin-top:32px}
-#tips h3{font-size:25px}#tips p{margin-top:8px;color:var(--soft)}
-#questions{padding:clamp(48px,7vw,88px) 0}
-#questions .in{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.6fr);gap:28px clamp(32px,6vw,88px)}
-details{border-top:1px solid var(--line)}details:last-child{border-bottom:1px solid var(--line)}
-summary{padding:18px 0;font-size:20px;font-weight:650;cursor:pointer;line-height:1.35}
-details p{padding:0 0 22px;max-width:62ch;color:var(--soft)}
-@media(max-width:760px){#questions .in{grid-template-columns:minmax(0,1fr)}}
-footer{background:var(--pale);color:#0a1430;padding:clamp(48px,7vw,88px) 0 40px}
-footer .in{display:grid;gap:26px}
-footer .big{font-size:20px;max-width:46ch}
-#ways{display:flex;flex-wrap:wrap;gap:12px}
-#ways .btn{background:#0a1430;color:#fff}#ways .btn:hover{background:#22356e}
-footer :focus-visible{outline-color:#0a1430}
-</style>
-<section id="care"><div class="in"><h2>Looking after them</h2><div id="tips"></div></div></section>
-<section id="questions"><div class="in"><h2>Questions</h2><div id="faq"></div></div></section>
-<footer id="contact"><div class="in"><h2>Get in touch</h2><p class="big">Not sure which ones suit your tank? Ask me before you order.</p><div id="ways"></div><p id="area"></p></div></footer>
+<footer id="contact"><div class="in"><h2>Get in touch</h2><p class="big">Not sure which ones suit your tank? Ask me before you order.</p><div id="ways"></div><p id="area"></p><nav id="more" aria-label="More pages"><a href="story.html">Our story</a><a href="posts.html">Care posts</a><a href="products.html">Products</a><a href="shipping.html">Shipping policy</a></nav></div></footer>
 
 <style>
 dialog{width:min(480px,100%);height:100%;max-height:100%;max-width:100%;margin:0 0 0 auto;padding:0;border:0;background:var(--tank);color:var(--ink)}
@@ -187,6 +343,8 @@ dialog::backdrop{background:rgba(2,5,16,.72)}
 .how{display:grid;gap:4px;border:0;padding:0;margin:0}.how legend{font-weight:650;padding:0;margin-bottom:4px}
 .how label{display:flex;gap:11px;align-items:center;min-height:44px;cursor:pointer}
 #postcode{width:150px}
+.send[hidden]{display:none}#cantPost{margin-top:12px;padding:12px 14px;border-radius:6px;background:var(--pale);color:#0a1430;font-weight:650;line-height:1.5}
+#postNote{margin-top:12px;padding:12px 14px;border-radius:6px;background:var(--bg);font-size:16px;line-height:1.5}#postNote a{font-weight:650}
 .send{display:grid;gap:10px;margin-top:auto}
 .send p{color:var(--soft);font-size:16px}
 </style>
@@ -199,13 +357,38 @@ dialog::backdrop{background:rgba(2,5,16,.72)}
     <fieldset class="how" id="how"><legend>How would you like to get them?</legend>
       <label id="lp"><input type="radio" name="how" value="pickup" id="hp"> Pickup</label>
       <label id="le"><input type="radio" name="how" value="post" id="he"> Australia Post, cost added later</label>
-      <input id="postcode" inputmode="numeric" maxlength="4" placeholder="Postcode" aria-label="Postcode" hidden></fieldset>
-    <div class="send"><p>Your order is written out for you, ready to send. You don't pay until it's confirmed.</p><div id="sendWays" style="display:grid;gap:10px"></div><button class="btn quiet" id="copy" type="button">Copy order</button></div>
+      <input id="postcode" inputmode="numeric" maxlength="4" placeholder="Postcode" aria-label="Postcode" hidden>
+      <p id="cantPost" role="alert" hidden></p>
+      <p id="postNote" hidden><span id="postText"></span> <a href="shipping.html" id="postLink">Read the shipping policy</a></p></fieldset>
+    <div class="send" id="send"><p>Your order is written out for you, ready to send. You don't pay until it's confirmed.</p><div id="sendWays" style="display:grid;gap:10px"></div><button class="btn quiet" id="copy" type="button">Copy order</button></div>
   </div>
 </div></dialog>
 
+<script>
+{
+  const root = document.documentElement, door = document.getElementById('door'), big = document.getElementById('big'), mark = document.getElementById('mark');
+  if (root.classList.contains('opening')) {
+    history.scrollRestoration = 'manual'; scrollTo(0, 0);
+    try { sessionStorage.setItem('opened', '1'); } catch {}
+    let going = false, timer;
+    const finish = () => root.classList.remove('opening');
+    const enter = () => {
+      if (going) return; going = true; clearTimeout(timer);
+      const a = big.getBoundingClientRect(), b = mark.getBoundingClientRect(), ease = 'cubic-bezier(.7,0,.2,1)';
+      if (!a.width || !b.width) return finish();
+      const move = big.animate([{ transform: 'none' }, { transform: `translate(${b.left - a.left}px,${b.top - a.top}px) scale(${b.width / a.width})` }], { duration: 1000, easing: ease, fill: 'forwards' });
+      document.getElementById('sheet').animate([{ opacity: 1 }, { opacity: 0 }], { duration: 800, delay: 150, easing: 'ease', fill: 'forwards' });
+      move.onfinish = finish; setTimeout(finish, 1500);
+    };
+    big.onerror = finish; door.onclick = enter; addEventListener('keydown', enter, { once: true });
+    const start = () => { big.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 600, easing: 'ease-out' }); timer = setTimeout(enter, 3000); };
+    big.decode ? big.decode().then(start, start) : start();
+  }
+}
+</script>
 <script src="fish.js"></script>
 <script src="guppy.js"></script>
 <script src="shop.js"></script>
+<script src="news.js"></script>
 </body>
 </html>
