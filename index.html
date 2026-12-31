@@ -43,11 +43,13 @@ button,input,select{font:inherit;color:inherit}
 </style>
 <div id="door" aria-hidden="true"><div id="sheet"></div><img id="big" src="photos/logo.webp" alt=""></div>
 <script>
-// Opening screen: once per visit. Skipped for links to a guppy, and for people who turn animations off.
+// Opening screen: every time someone arrives or refreshes. Skipped for links to a guppy or section, and when coming back from another page of this site.
 {
-  let seen = false;
-  try { seen = sessionStorage.getItem('opened') && !/claude/.test(location.hostname); } catch {}
-  if (!seen && location.hash.length < 2 && !matchMedia('(prefers-reduced-motion:reduce)').matches) document.documentElement.classList.add('opening');
+  const nav = performance.getEntriesByType('navigation')[0], type = nav ? nav.type : '';
+  let inside = false;
+  try { inside = !!document.referrer && new URL(document.referrer).origin === location.origin; } catch {}
+  const back = type === 'back_forward' || (inside && type !== 'reload');
+  if (location.hash.length < 2 && !back) document.documentElement.classList.add('opening');
 }
 </script>
 <style>
@@ -128,8 +130,8 @@ button,input,select{font:inherit;color:inherit}
 @keyframes arrive{from{opacity:0}}
 #boom{position:fixed;z-index:8;width:110vmin;height:110vmin;margin:-55vmin 0 0 -55vmin;border-radius:50%;pointer-events:none;background:radial-gradient(closest-side,rgba(255,236,178,.75),rgba(255,206,96,.32) 45%,rgba(255,200,74,0));animation:boom .8s ease-out both}
 @keyframes boom{0%{transform:scale(.35);opacity:0}30%{opacity:1}100%{transform:scale(1.15);opacity:0}}
-#shop.pop h1,#shop.pop h2,#shop.pop #note,#shop.pop #cats,#shop.pop .tools,#shop.pop .one{animation:pop .5s both}
-#shop.pop .one{animation-delay:calc(.08s + var(--i,0)*.05s)}
+#shop.pop h1,#shop.pop h2,#shop.pop #note,#shop.pop #cats,#shop.pop .tools,#shop.pop .near{animation:pop .5s both}
+#shop.pop .near{animation-delay:calc(.08s + var(--i,0)*.05s)}
 @keyframes pop{0%{opacity:0;transform:scale(.92);animation-timing-function:ease-out}65%{opacity:1;transform:scale(1.012);animation-timing-function:ease-in-out}100%{transform:none}}
 .cbox{position:absolute;left:50%;bottom:42px;width:clamp(270px,34vw,400px);aspect-ratio:400/310;margin-left:calc(clamp(270px,34vw,400px)/-2);transform-origin:50% 95%}
 .cbox svg{display:block;width:100%;height:100%;overflow:visible}
@@ -142,6 +144,7 @@ button,input,select{font:inherit;color:inherit}
 .open .lid{transform:scaleY(0)}.open .inlid{transform:none}.open .glow{opacity:1}
 .wait .cbox{animation:nudge 4.5s 1.5s infinite}
 .shake .cbox{animation:rattle .55s}
+@media(prefers-reduced-motion:reduce){#school{opacity:0;transition:opacity .7s .2s!important}.open #school{opacity:1}#chest .glow{transition:opacity .6s!important}#chest .lid,#chest .inlid{transition:transform .5s ease!important}#chest{transition:opacity .4s ease!important}#shop.arrive{animation:arrive .5s ease both!important}}
 @keyframes nudge{0%,86%,100%{transform:none}89%{transform:rotate(-2.4deg)}92%{transform:rotate(2.4deg)}95%{transform:rotate(-1.4deg)}}
 @keyframes rattle{0%,100%{transform:none}15%{transform:rotate(-4deg)}35%{transform:rotate(4deg)}55%{transform:rotate(-4deg) translateY(-6px)}75%{transform:rotate(3deg)}}
 </style>
@@ -369,19 +372,19 @@ dialog::backdrop{background:rgba(2,5,16,.72)}
   const root = document.documentElement, door = document.getElementById('door'), big = document.getElementById('big'), mark = document.getElementById('mark');
   if (root.classList.contains('opening')) {
     history.scrollRestoration = 'manual'; scrollTo(0, 0);
-    try { sessionStorage.setItem('opened', '1'); } catch {}
     let going = false, timer;
+    const calm = matchMedia('(prefers-reduced-motion:reduce)').matches;   // phone set to reduce motion: show the logo, but don't move it
     const finish = () => root.classList.remove('opening');
     const enter = () => {
       if (going) return; going = true; clearTimeout(timer);
       const a = big.getBoundingClientRect(), b = mark.getBoundingClientRect(), ease = 'cubic-bezier(.7,0,.2,1)';
-      if (!a.width || !b.width) return finish();
+      if (calm || !a.width || !b.width) return finish();
       const move = big.animate([{ transform: 'none' }, { transform: `translate(${b.left - a.left}px,${b.top - a.top}px) scale(${b.width / a.width})` }], { duration: 1000, easing: ease, fill: 'forwards' });
       document.getElementById('sheet').animate([{ opacity: 1 }, { opacity: 0 }], { duration: 800, delay: 150, easing: 'ease', fill: 'forwards' });
       move.onfinish = finish; setTimeout(finish, 1500);
     };
     big.onerror = finish; door.onclick = enter; addEventListener('keydown', enter, { once: true });
-    const start = () => { big.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 600, easing: 'ease-out' }); timer = setTimeout(enter, 3000); };
+    const start = () => { if (!calm) big.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 600, easing: 'ease-out' }); timer = setTimeout(enter, 3000); };
     big.decode ? big.decode().then(start, start) : start();
   }
 }

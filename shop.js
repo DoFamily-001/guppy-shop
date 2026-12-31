@@ -179,7 +179,7 @@ const arrange = () => {
 $('find').oninput = $('sort').onchange = $('instock').onchange = arrange;
 
 /* ---------- Drawing helpers ---------- */
-const fit = c => { const d = Math.min(devicePixelRatio || 1, 2), w = c.clientWidth, h = c.clientHeight; if (c.width !== Math.round(w * d) || c.height !== Math.round(h * d)) { c.width = Math.round(w * d); c.height = Math.round(h * d); } const x = c.getContext('2d'); x.setTransform(d, 0, 0, d, 0, 0); return [x, w, h]; };
+const fit = (c, most = 2) => { const d = Math.min(devicePixelRatio || 1, most), w = c.clientWidth, h = c.clientHeight; if (c.width !== Math.round(w * d) || c.height !== Math.round(h * d)) { c.width = Math.round(w * d); c.height = Math.round(h * d); } const x = c.getContext('2d'); x.setTransform(d, 0, 0, d, 0, 0); return [x, w, h]; };
 const drawCard = card => {
   const [x, w, h] = fit(card.canvas), f = card.f, o = card.pick, tint = Guppy.hex(f.tail, '#2447e0');
   x.fillStyle = '#03060f'; x.fillRect(0, 0, w, h);
@@ -346,13 +346,13 @@ document.querySelector('.tools').hidden = FISH.length < 4;
 
 /* ---------- Treasure chest ---------- */
 {
-  const box = $('chest'), sea = $('school'), kinds = FISH.filter(f => !f.soon), calm = matchMedia('(prefers-reduced-motion:reduce)').matches;
+  const box = $('chest'), sea = $('school'), small = innerWidth < 700, kinds = FISH.filter(f => !f.soon).slice(0, small ? 7 : 99), calm = matchMedia('(prefers-reduced-motion:reduce)').matches;
   let out = [], air = [], seen = false, was = 0, ticking = false, born = 0;
   const mouth = () => { const b = box.getBoundingClientRect(), c = $('unlock').getBoundingClientRect(); return [c.left - b.left + c.width / 2, c.top - b.top + c.height * .5, c.width]; };
   const clear = (u, w) => w > 800 && Math.abs(u - .5) > .27 ? .24 : .46;   // keep the fish off the words
   const bubble = (x, y) => air.push({ x: x + (Math.random() - .5) * 150, y, r: 2 + Math.random() * 7, v: 50 + Math.random() * 90, a: Math.random() * 6 });
   const draw = dt => {
-    const [x, w, h] = fit(sea); x.clearRect(0, 0, w, h); born += dt;
+    const [x, w, h] = fit(sea, small ? 1.25 : 2); x.clearRect(0, 0, w, h); born += dt;
     x.lineWidth = 1.5; x.strokeStyle = 'rgba(214,236,255,.6)'; x.fillStyle = 'rgba(214,236,255,.14)';
     air = air.filter(b => b.y > -20);
     for (const b of air) { b.y -= b.v * dt; b.a += dt * 3; x.beginPath(); x.arc(b.x + Math.sin(b.a) * 6, b.y, b.r, 0, 7); x.fill(); x.stroke(); }
@@ -368,9 +368,12 @@ document.querySelector('.tools').hidden = FISH.length < 4;
       x.save(); x.translate(s.x, s.y); x.scale(f * k, k); x.rotate(clamp(s.vy / 240, -.8, .8)); Guppy.draw(x, s.f, s.ph, false); x.restore();
     }
   };
-  const tick = now => { const dt = Math.min(.05, (now - was) / 1000); was = now; if (!seen) { ticking = false; return; } if (!document.hidden) { if (!out.length && Math.random() < dt * 1.6) bubble(...mouth()); draw(dt); } requestAnimationFrame(tick); };
+  const tick = now => { const dt = Math.min(.05, (now - was) / 1000); was = now; if (!seen || box.classList.contains('gone')) { ticking = false; return; } if (!document.hidden) { if (!out.length && Math.random() < dt * 1.6) bubble(...mouth()); draw(dt); } requestAnimationFrame(tick); };
   const wake = () => { if (!ticking && seen && !calm) { ticking = true; was = performance.now(); requestAnimationFrame(tick); } };
-  new IntersectionObserver(e => { seen = e[0].isIntersecting; wake(); }).observe(box);
+  // Get the first photos ready while the chest is on screen, so the shop appears complete
+  let ready = false;
+  const prepare = () => { if (ready) return; ready = true; for (const i of [...$('list').querySelectorAll('.pic img')].slice(0, 6)) { i.loading = 'eager'; i.decode().catch(() => {}); } };
+  new IntersectionObserver(e => { seen = e[0].isIntersecting; if (seen) prepare(); wake(); }).observe(box);
   // Boom: a soft golden glow swells from the chest and the shop pops out where it was. Anyone who has already scrolled on stays where they are.
   const reveal = () => {
     box.classList.add('gone');
@@ -380,10 +383,10 @@ document.querySelector('.tools').hidden = FISH.length < 4;
       const shop = $('shop'), top = shop.getBoundingClientRect().top, here = box.getBoundingClientRect(), watching = here.bottom > innerHeight * .4 && here.top < innerHeight * .6;
       const focused = box.contains(document.activeElement);
       box.hidden = true;
-      if (watching) { shop.scrollIntoView({ behavior: 'instant' }); if (loud) { [...shop.querySelectorAll('.one')].forEach((c, i) => c.style.setProperty('--i', Math.min(i, 8))); shop.classList.add('pop'); setTimeout(() => shop.classList.remove('pop'), 2000); } else shop.classList.add('arrive'); }
+      if (watching) { shop.scrollIntoView({ behavior: 'instant' }); if (loud) { const near = [...shop.querySelectorAll('.one')].filter(c => c.getBoundingClientRect().top < innerHeight); near.forEach((c, i) => { c.classList.add('near'); c.style.setProperty('--i', i); }); shop.classList.add('pop'); setTimeout(() => { shop.classList.remove('pop'); near.forEach(c => c.classList.remove('near')); }, 1600); } else shop.classList.add('arrive'); }
       else scrollBy({ top: shop.getBoundingClientRect().top - top, behavior: 'instant' });
       if (focused) { shop.tabIndex = -1; shop.style.outline = 'none'; shop.focus({ preventScroll: true }); }
-    }, loud ? 400 : 0);
+    }, 400);
   };
   $('unlock').onclick = () => {
     if (!box.classList.contains('wait')) return;
@@ -393,7 +396,8 @@ document.querySelector('.tools').hidden = FISH.length < 4;
       $('ask').textContent = 'Your guppies are out!'; $('hint').textContent = 'Which one is coming home with you?';
       const [mx, my] = mouth(), w = box.clientWidth, h = box.clientHeight;
       if (!calm) { out = kinds.map((f, i) => { const u = kinds.length > 1 ? i / (kinds.length - 1) : .5; return { f, x: mx + (Math.random() - .5) * 60, y: my + 30, vx: 0, vy: -260, face: u < .5 ? -1 : 1, t: -.2 - (i * 5 % kinds.length) * .1, next: 2.2, tx: w * (.07 + u * .86), ty: h * (clear(u, w) + (i % 3) * .1), ph: i, z: .75 + (i % 3) * .14 }; }); for (let i = 0; i < 26; i++) bubble(mx, my + Math.random() * 60); }
-      setTimeout(reveal, calm ? 900 : 2400);
+      else { out = kinds.map((f, i) => { const u = kinds.length > 1 ? i / (kinds.length - 1) : .5; return { f, x: w * (.1 + u * .8), y: h * (clear(u, w) + (i % 3) * .1), vx: 0, vy: 0, tx: 0, ty: 0, face: u < .5 ? -1 : 1, t: 2, next: 1e9, ph: i, z: .75 + (i % 3) * .14 }; }); draw(0); }   // reduce motion: the guppies fade in and stay still
+      setTimeout(reveal, calm ? 2000 : 2400);
     }, calm ? 0 : 520);
   };
 }
